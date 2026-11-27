@@ -6,8 +6,8 @@ export const config = Object.freeze({
   organizationArtwork: './assets/images/steponeart-artwork.webp',
   tagline: 'Just for today. Keep growing.',
   site: 'https://steponeart24.com/',
-  deployment: 'https://app.steponeart24.com/',
-  version: '1.7.0',
+  deployment: 'https://newleafapp.org/',
+  version: '1.7.1',
   themeColor: { light: '#f8f7ef', dark: '#151e19' },
 });
 

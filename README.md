@@ -1,6 +1,8 @@
-# Newleaf by StepOneArt
+# Newleaf
 
 Newleaf is a browser-local recovery companion for sobriety milestones, prayer, morning and evening reflection, difficult moments, and Twelve Step sponsorship. It runs from static files and works offline after its first successful online load.
+
+App by John Hyder & Matt Livingston.
 
 ## Run locally
 
@@ -18,7 +20,7 @@ Serve the contents of `public/` as the web root with HTTPS and correct JavaScrip
 
 Cloudflare Pages can accept the `public` folder directly via **Workers & Pages → Create application → Get started → Drag and drop your files**. For Git integration, use no framework preset, set the output directory to `public`, and leave the build command empty or use Cloudflare’s documented no-op `exit 0`. The intended custom hostname lives in `public/js/config.js`. [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) · [Static HTML setup](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/)
 
-Production is configured for [app.steponeart24.com](https://app.steponeart24.com/) with the Cloudflare Pages project `newleaf-pages` and the [newleaf-pages GitHub repository](https://github.com/deftwebmaster/newleaf-pages). Cloudflare deploys the `main` branch.
+Production is configured for [newleafapp.org](https://newleafapp.org/) with the Cloudflare Pages project `newleafapp-pages` and the [newleafapp-pages GitHub repository](https://github.com/deftwebmaster/newleafapp-pages). Cloudflare deploys the `main` branch.
 
 ## Code map
 
@@ -53,6 +55,8 @@ Update `config.version` for an app release and `library.json`’s `version` for 
 The [daybreak artwork](public/assets/images/daybreak.jpg) was generated with built-in ImageGen. Its complete generation prompt is recorded in the [architecture notes](docs/ARCHITECTURE.md#artwork).
 
 ## Local data and PWA behavior
+
+Browser storage is tied to the site’s origin. To move data from a previous Newleaf address, create an encrypted backup in Settings on the previous site, then restore it in Settings on `newleafapp.org`.
 
 The `daymark-local` IndexedDB database uses schema 4. It retains its original name so existing installs keep their data. Journal drafts and Step Four drafts are stored separately from their saved entries. Step Four keeps the current prompt with each draft. A synchronous localStorage theme hint avoids a color flash. IndexedDB is authoritative.
 

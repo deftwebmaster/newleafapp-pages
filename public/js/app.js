@@ -43,9 +43,9 @@ function navLinks(active, current) {
 
 function renderChrome(feature, current) {
   const moment = feature?.id === 'moment';
-  const brand = `<a class="wordmark" href="#/today" aria-label="${escape(config.name)} by ${escape(config.organization)} · Today">
+  const brand = `<a class="wordmark" href="#/today" aria-label="${escape(config.name)} · Today">
     <span class="wordmark-icon"><img src="${escape(config.brandMark)}" alt="" width="192" height="192"></span>
-    <span><strong>${escape(config.name)}</strong><small>by ${escape(config.organization)}</small></span></a>`;
+    <strong>${escape(config.name)}</strong></a>`;
   byId('sidebar').innerHTML = `${brand}<nav aria-label="Main navigation">${navLinks(feature?.nav, current)}</nav>
     ${moment ? '' : `<a class="side-moment" href="#/moment">${icon('pause')} <span>I Need a Moment</span></a>`}
     <a href="#/privacy" class="side-note">${icon('lock')} <span>Private by design</span></a>`;
@@ -53,10 +53,6 @@ function renderChrome(feature, current) {
     ${!moment && feature?.id !== 'today' ? `<a class="icon-button moment-shortcut" href="#/moment" aria-label="I Need a Moment" title="I Need a Moment">${icon('pause')}</a>` : ''}
     ${moment ? '' : `<a class="icon-button" href="#/settings" aria-label="Settings" title="Settings">${icon('settings')}</a>`}</div>`;
   byId('mobile-nav').innerHTML = navLinks(feature?.nav, current);
-  byId('footer').innerHTML = moment ? '' : `<a href="#/about" class="footer-credit">
-    <img class="organization-seal" src="${escape(config.organizationLogo)}" alt="" width="52" height="52" loading="lazy">
-    <span>About ${escape(config.organization)}</span></a>
-    <span class="footer-links"><span>${icon('lock')} Your data stays on this device.</span><a href="#/privacy">Privacy</a></span>`;
   document.body.classList.toggle('is-moment', moment);
 }
 
