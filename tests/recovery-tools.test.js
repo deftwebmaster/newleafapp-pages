@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { periodDays, totalDays } from '../public/js/core/dates.js';
+import { periodDays, periodProblem, totalDays } from '../public/js/core/dates.js';
 import { createVault, openRecord, openVault, rewrapVault, sealRecord } from '../public/js/core/vault.js';
 import { parseBackupSections } from '../public/js/core/storage.js';
 import { goalProgress } from '../public/js/modules/meetings.js';
@@ -14,6 +14,20 @@ test('earlier sober time adds to the total', () => {
   assert.equal(periodDays({ start: '2025-01-10', end: '2025-01-01' }), 0);
   assert.equal(totalDays('2026-10-01', [{ start: '2025-01-10', end: '2026-10-01' }], '2026-11-28'), 58 + 629);
   assert.equal(totalDays(null, [{ start: '2020-01-01', end: '2020-01-31' }], '2026-11-28'), 30);
+});
+
+test('earlier sober time cannot overlap other time', () => {
+  const history = [{ start: '2024-01-01', end: '2024-06-01' }];
+  assert.equal(periodProblem({ start: '2023-01-01', end: '2023-12-31' }, history, '2025-01-01'), '');
+  // Touching end to start is fine.
+  assert.equal(periodProblem({ start: '2024-06-01', end: '2024-12-01' }, history, '2025-01-01'), '');
+  assert.equal(periodProblem({ start: '2023-01-01', end: '2024-01-01' }, history, '2025-01-01'), '');
+  assert.match(periodProblem({ start: '2024-03-01', end: '2024-09-01' }, history, '2025-01-01'), /overlaps/);
+  assert.match(periodProblem({ start: '2023-01-01', end: '2024-12-01' }, history, '2025-01-01'), /overlaps/);
+  assert.match(periodProblem({ start: '2024-03-01', end: '2024-03-01' }, history, '2025-01-01'), /overlaps/);
+  assert.match(periodProblem({ start: '2024-10-01', end: '2025-02-01' }, history, '2025-01-01'), /current sobriety date/);
+  assert.equal(periodProblem({ start: '2024-10-01', end: '2025-01-01' }, history, '2025-01-01'), '');
+  assert.match(periodProblem({ start: '2025-02-01', end: '2025-01-01' }, history, null), /on or before/);
 });
 
 test('encrypted records open only with their key, store and ID', async () => {

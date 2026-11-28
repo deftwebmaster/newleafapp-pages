@@ -77,15 +77,29 @@ export function urgeSurfPage() {
   </div>`, mount: mountUrgeSurf };
 }
 
+let requestingLock = false;
+const onPage = () => Boolean(globalThis.document?.querySelector('[data-surf]'));
+
+// Keeps the screen awake only while the timer runs on its own page. Leaving the page lets the screen sleep,
+// and the timer keeps counting toward its deadline.
 async function holdScreen(on) {
-  if (!on || document.hidden) {
+  if (!on || document.hidden || !onPage()) {
     const lock = wakeLock;
     wakeLock = null;
     await lock?.release().catch(() => {});
     return;
   }
-  if (wakeLock || !navigator.wakeLock) return;
-  try { wakeLock = await navigator.wakeLock.request('screen'); } catch { /* The timer still works. */ }
+  if (wakeLock || requestingLock || !navigator.wakeLock) return;
+  requestingLock = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (surf.phase === 'running' && onPage() && !document.hidden) wakeLock = lock;
+    else await lock.release();
+  } catch {
+    // The timer still works without a screen lock.
+  } finally {
+    requestingLock = false;
+  }
 }
 
 function draw() {
@@ -114,7 +128,10 @@ function tick() {
   if (surf.phase !== 'running') return;
   surf.remaining = Math.max(0, surf.deadline - Date.now());
   if (!surf.remaining) finish();
-  else draw();
+  else {
+    draw();
+    holdScreen(onPage());
+  }
 }
 
 function finish() {
@@ -128,6 +145,8 @@ function finish() {
 export function mountUrgeSurf(root) {
   const area = root.querySelector('[data-surf]');
   if (!area) return;
+  // Coming back to a timer that's still running.
+  if (surf.phase === 'running') holdScreen(true);
   area.addEventListener('input', event => {
     if (event.target.type !== 'range') return;
     const value = event.target.value;

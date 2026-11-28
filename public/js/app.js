@@ -1,6 +1,6 @@
 import { config, shareURL } from './config.js';
 import { loadContent } from './core/content.js';
-import { daypart, formatDate, today } from './core/dates.js';
+import { daypart, formatDate, periodProblem, today } from './core/dates.js';
 import { canEncrypt, encryptBackup, maxPassphrase, minPassphrase, readBackup, unlockBackup } from './core/backup.js';
 import { canShareFile, homeScreenApp, saveFile } from './core/files.js';
 import { canLock, checkPasscodeFormat, createLock, matchesLock } from './core/passcode.js';
@@ -126,7 +126,10 @@ function render({ navigate = false, chrome = false } = {}) {
   }
 }
 
-const editing = () => Boolean(main.querySelector('#inventory-form[data-dirty], #journal-form:focus-within, #unlock-form:focus-within'));
+// A background redraw would throw away typing. Any form with unsaved changes, or with focus, holds it off.
+const editing = () => Boolean(main.querySelector('form[data-dirty], form:focus-within'));
+// Forms without drafts. Their typing exists only on the page until it's saved.
+const UNDRAFTED_FORMS = ['checkin-form', 'meeting-form', 'amend-form'];
 
 function notices() {
   const el = byId('notices');
@@ -387,13 +390,14 @@ function addPeriod(trigger) {
   const current = today();
   openDialog({ title: 'Add earlier sober time', origin: trigger, confirm: 'Add to journey',
     body: `<p>Record a time you were sober before your current date. It’s added to your total.</p>
-      <label class="field"><span>Started</span><input type="date" name="start" max="${current}" required data-initial-focus></label>
-      <label class="field"><span>Ended</span><input type="date" name="end" max="${current}" required></label>`,
+      <label class="field"><span>Started</span><input type="date" name="start" max="${escape(app.storage.state.date ?? current)}" required data-initial-focus></label>
+      <label class="field"><span>Ended</span><input type="date" name="end" max="${escape(app.storage.state.date ?? current)}" required></label>`,
     submit: async data => {
       const start = String(data.get('start'));
       const end = String(data.get('end'));
-      if (!start || !end || start > end) throw new Error('Choose a start date on or before the end date.');
-      const { history } = app.storage.state;
+      const { history, date } = app.storage.state;
+      const problem = periodProblem({ start, end }, history, date);
+      if (problem) throw new Error(problem);
       if (history.length >= 100) throw new Error('Your journey can hold up to 100 earlier periods.');
       await app.storage.update({ history: [...history, { start, end }] });
       announce('Earlier time added to your journey.');
@@ -480,9 +484,10 @@ function changeLock(trigger) {
       const current = String(data.get('current'));
       await verifyPasscode(current);
       // With encryption on, the same data key is rewrapped with the new passcode.
+      // Both are prepared first, then saved together.
       const { vault } = app.storage.state;
-      if (vault) await app.storage.rewrapVault(await rewrapVault(vault, current, passcode));
-      await app.storage.setLock(await createLock(passcode));
+      const nextVault = vault ? await rewrapVault(vault, current, passcode) : null;
+      await app.storage.changePasscode(await createLock(passcode), nextVault);
       announce('Passcode changed.');
     } });
 }
@@ -736,7 +741,14 @@ const actions = {
     openDialog({ title: 'Remove this period?', origin: trigger, confirm: 'Remove', danger: true,
       body: `<p>${escape(formatDate(period.start))} – ${escape(formatDate(period.end))} will be removed from your journey.</p>`,
       submit: async () => {
-        await app.storage.update({ history: app.storage.state.history.filter(item => item !== period) });
+        // Match by dates. Another tab may have reloaded the history since the dialog opened.
+        const { history } = app.storage.state;
+        const remaining = history.filter(item => item.start !== period.start || item.end !== period.end);
+        if (remaining.length === history.length) {
+          announce('That period was already removed.');
+          return;
+        }
+        await app.storage.update({ history: remaining });
         announce('Period removed.');
       } });
   },
@@ -1058,6 +1070,8 @@ main.addEventListener('inventory-draft-change', event => {
   saveInventoryDraft(event.target);
 });
 main.addEventListener('input', event => {
+  const unsaved = event.target.closest('form');
+  if (unsaved && UNDRAFTED_FORMS.includes(unsaved.id)) unsaved.dataset.dirty = '';
   if (event.target.name === 'prayer-search') {
     filters.query = event.target.value;
     renderPrayerResults(context());
@@ -1161,7 +1175,7 @@ async function checkDay() {
   if (app.date !== date || app.daypart !== part) {
     app.date = date;
     app.daypart = part;
-    if (['today', 'sobriety', 'settings'].includes(route().split('/')[0]) && !dialog.open) render();
+    if (['today', 'sobriety', 'settings'].includes(route().split('/')[0]) && !dialog.open && !editing()) render();
     const input = dialog.querySelector('[name="date"]');
     if (dialog.open && input) input.max = date;
   }

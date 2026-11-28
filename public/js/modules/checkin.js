@@ -46,7 +46,8 @@ function form(date, checkin) {
 }
 
 function support(checkin, state) {
-  if (!checkin || checkin.craving < STRONG) return '';
+  // Past days are history. The banner offers help for a craving happening now.
+  if (!checkin || checkin.id !== today() || checkin.craving < STRONG) return '';
   return `<section class="support-panel" aria-labelledby="checkin-support">
     <h2 id="checkin-support" tabindex="-1">${icon('pulse')} That’s a strong craving</h2>
     <p>You don’t have to ride it out alone.</p>

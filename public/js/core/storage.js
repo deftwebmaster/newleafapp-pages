@@ -543,9 +543,19 @@ export async function openStorage({ onClose } = {}) {
       }, () => { state.vault = null; }, true);
       key = null;
     },
-    rewrapVault(record) {
-      if (!validVault(record)) throw new Error('The passcode could not be changed.');
-      return write(['profile'], get => get('profile').put({ id: 'vault', value: record }), () => { state.vault = record; });
+    // Saves a new passcode check and, with encryption on, the rewrapped key in one transaction.
+    // If either part failed alone, the passcode would pass but no longer open the encrypted records.
+    changePasscode(lock, vault = null) {
+      if (!validLock(lock)) throw new Error('The passcode could not be changed.');
+      if (state.vault && !validVault(vault)) throw new Error('The passcode could not be changed.');
+      const nextLock = { salt: lock.salt, hash: lock.hash, iterations: lock.iterations };
+      return write(['profile'], get => {
+        get('profile').put({ id: 'app-lock', value: nextLock });
+        if (state.vault) get('profile').put({ id: 'vault', value: vault });
+      }, () => {
+        state.lock = nextLock;
+        if (state.vault) state.vault = vault;
+      });
     },
     async refresh() {
       if (!database || closed) return;

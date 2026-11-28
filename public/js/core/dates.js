@@ -109,6 +109,16 @@ export function periodDays({ start, end }) {
   return first && last && start <= end ? ordinal(last) - ordinal(first) : 0;
 }
 
+// Returns why an earlier sober period can't be added, or '' when it fits.
+// Periods may touch end to start, but can't overlap each other or run past the current start date.
+export function periodProblem({ start, end }, history = [], current = null) {
+  if (!parseDate(start) || !parseDate(end) || start > end) return 'Choose a start date on or before the end date.';
+  if (current && end > current) return `Earlier time has to end on or before your current sobriety date, ${formatDate(current)}.`;
+  const clash = history.find(period => start < period.end && period.start < end);
+  if (clash) return `This overlaps time you’ve already recorded, ${formatDate(clash.start)} – ${formatDate(clash.end)}.`;
+  return '';
+}
+
 // Current calendar days plus every recorded earlier period.
 export function totalDays(date, history = [], endValue = today()) {
   const current = sobriety(date, endValue)?.days ?? 0;
