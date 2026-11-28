@@ -35,6 +35,30 @@ export function newToRecovery({ content, parts }) {
     </article>` };
 }
 
+// The U.S. numbers show first where the device appears to be in the U.S. Elsewhere, local help leads.
+const usTimeZone = /^(?:America\/(?:New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Sitka|Nome|Adak|Yakutat|Metlakatla|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+)|Pacific\/Honolulu)$/;
+
+export function inUnitedStates() {
+  let zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''; } catch { /* Unknown time zone. */ }
+  if (zone) return usTimeZone.test(zone);
+  try { return new Intl.Locale(navigator.language).region === 'US'; } catch { return false; }
+}
+
+function crisisHelp(content) {
+  const us = `<div class="actions"><a class="button" href="tel:911">Call 911 (U.S.)</a>
+    <a class="button secondary" href="tel:988">Call 988 (U.S.)</a><a class="button secondary" href="sms:988">Text 988 (U.S.)</a></div>
+    <p>The U.S. 988 Lifeline offers crisis support for emotional distress and substance use.</p>`;
+  const local = content.references.helplines ? `<p>${external(content.references.helplines, 'Find a free, confidential helpline in your country')}</p>` : '';
+  return `<section class="support-panel" aria-labelledby="live-support">
+    <h2 id="live-support">${icon('phone')} Live support</h2>
+    <p>If there’s immediate danger, a suspected overdose, or a medical emergency, call your local emergency number now.</p>
+    ${inUnitedStates() ? `${us}<p>Outside the U.S., use your local crisis service.</p>${local}` :
+      `${local}<details class="crisis-us"><summary>In the United States</summary>${us}</details>`}
+    <p>${external(content.references.crisis, 'SAMHSA crisis resources')} · Phone and text require service.</p>
+    </section>`;
+}
+
 function momentContacts({ sponsor, backupContact }) {
   return `${sponsor || !backupContact ? `<div class="actions">${sponsorActions(sponsor)}</div>` : ''}
     ${backupContact ? `<div class="backup-contact-actions"><p class="muted">Backup contact</p>
@@ -62,14 +86,7 @@ export function moments({ content, parts, state }) {
   }
   const item = parts.length === 1 ? find(content.situations, parts[0]) : null;
   if (!item) return null;
-  const urgentHelp = item.urgent ? `<section class="support-panel" aria-labelledby="live-support">
-    <h2 id="live-support">${icon('phone')} Live support</h2>
-    <p>If there’s immediate danger, a suspected overdose, or a medical emergency, call your local emergency number now.</p>
-    <div class="actions"><a class="button" href="tel:911">Call 911 (U.S.)</a>
-    <a class="button secondary" href="tel:988">Call 988 (U.S.)</a><a class="button secondary" href="sms:988">Text 988 (U.S.)</a></div>
-    <p>The U.S. 988 Lifeline offers crisis support for emotional distress and substance use. Outside the U.S., use your local crisis service.</p>
-    <p>${external(content.references.crisis, 'SAMHSA crisis resources')} · Phone and text require service.</p>
-    </section>` : '';
+  const urgentHelp = item.urgent ? crisisHelp(content) : '';
   const title = item.detailTitle ?? item.title;
   return { title, html: `<article class="reading moment-reading">
     ${heading({ title, intro: item.grounding, back: '#/moment', backLabel: 'I Need a Moment' })}
@@ -88,7 +105,9 @@ export function practice({ parts, content, state }) {
     return { title: 'Daily Practice', html: `
       ${heading({ title: 'Daily Practice', intro: 'Take a few quiet minutes at the start or end of your day.' })}
       <div class="card-grid">${content.practices.map(item => card({ href: `#/practice/${item.id}`,
-        title: item.title, description: item.short, symbol: item.icon, tone: item.tone })).join('')}</div>` };
+        title: item.title, description: item.short, symbol: item.icon, tone: item.tone })).join('')}
+      ${card({ dialogAction: 'reminders', title: 'Daily reminders', symbol: 'calendar', tone: 'lavender',
+        description: 'Add morning and evening reminders to your calendar.' })}</div>` };
   }
 
   const item = parts.length === 1 ? find(content.practices, parts[0]) : null;

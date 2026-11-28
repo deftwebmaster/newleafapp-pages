@@ -16,7 +16,9 @@ Database `daymark-local`, version 4. Each store uses `id` as its key path. The n
 | --- | --- | --- |
 | `profile` | `sobriety` | Local calendar date as `YYYY-MM-DD`. No record when unset. |
 | `profile` | `sponsor`, `backup-contact` | `{ name, phone }`. Name may be empty, phone needs three or more digits. No record when unset. |
-| `profile` | `last-backup` | Local timestamp of the last file export request. Excluded from backups. |
+| `profile` | `last-backup` | Local timestamp of the last saved or shared backup file. Excluded from backups. |
+| `profile` | `backup-reminder` | Timestamp until which the Today backup reminder stays hidden. Excluded from backups. |
+| `profile` | `app-lock` | `{ salt, hash, iterations }` for the optional passcode, a base64 PBKDF2-SHA-256 hash. Excluded from backups and kept on restore. Clearing personal data removes it. |
 | `preferences` | `theme`, `language`, `size`, `motion`, `shortcut`, `onboarding`, `hideJournalPreviews`, `hostPresets`, `stepBookmark` | One validated setting per record |
 | `favorites` | Resource route path | Presence means saved |
 | `journal` | Local calendar date as `YYYY-MM-DD` | `{ id, gratitude: [up to 3 strings], reflection }`, one entry per day |
@@ -25,9 +27,19 @@ Database `daymark-local`, version 4. Each store uses `id` as its key path. The n
 | `inventoryDrafts` | Entry UUID or `new-<worksheet>` | Inventory fields with `prompt`, the zero-based active prompt. One new-entry draft per worksheet. |
 | `metadata` | `schema` | Schema marker |
 
-Version 1 created `profile`, `preferences`, `favorites` and `metadata`. Version 2 added `journal`, and version 3 added `journalDrafts` and `inventory`. Version 4 adds `inventoryDrafts`. Add future stores by checking `oldVersion` in `onupgradeneeded` and keeping existing data. Updating a preference writes its individual key. Toggling a favorite reads and writes its key in one transaction. Saving a journal or inventory entry writes the entry and removes its draft in the same transaction. Clear updates all personal stores, while backup restore updates only the backed-up stores.
+Version 1 created `profile`, `preferences`, `favorites` and `metadata`. Version 2 added `journal`, and version 3 added `journalDrafts` and `inventory`. Version 4 adds `inventoryDrafts`. Add future stores by checking `oldVersion` in `onupgradeneeded` and keeping existing data. Updating a preference writes its individual key. Toggling a favorite writes or deletes its key. Saving a journal or inventory entry writes the entry and removes its draft in the same transaction. Clear updates all personal stores, while backup restore updates only the backed-up stores.
 
-The localStorage key `daymark.theme` is a synchronous copy for first paint. Successful database reads replace it with the authoritative theme. If IndexedDB cannot open, use an in-memory state with a visible notice. Encrypted backup format version 2 adds Step Four drafts and wraps selected sections in an AES-256-GCM payload using Web Crypto. The envelope contains `{ format, version, salt, iv, ciphertext }`. Each export uses a fresh 16-byte salt and 12-byte nonce. PBKDF2 uses SHA-256 and 600,000 iterations. The format and version are authenticated with the ciphertext. The password is required for restore and is held only for the operation.
+After a write commits, the visible state is updated directly. Only a full restore rereads every store. Each write posts a message on the `newleaf-storage` BroadcastChannel. Other open tabs reread storage when they're visible and the user isn't mid-edit. Without BroadcastChannel, a tab rereads on focus.
+
+Opening the database allows 10 seconds and retries one failed open. If it still can't open, or another tab blocks an upgrade, the app runs from memory and shows a notice with a Reload button. If another tab upgrades or deletes the database, the connection closes. Later writes then fail with a reload message instead of being lost silently.
+
+Journal entries and drafts may be dated up to two days after the device's current date, both in storage and in backups. A backup made after midnight in one time zone can then be restored where it's still the previous day. Each data section allows up to 40,000 records, and the encrypted payload may be up to 48 MB.
+
+After the first meaningful save, the app asks the browser to keep its storage persistent (`navigator.storage.persist()`). Settings shows whether the browser agreed. Drafts save 500 ms after typing stops. They save immediately before navigation, when the page is hidden, and before a reload or update.
+
+The localStorage keys `daymark.theme`, `daymark.size` and `daymark.motion` are synchronous copies for first paint. They're written only when they differ from the defaults. Successful database reads replace them with the authoritative values.
+
+The optional passcode lock covers the journal and Step Four inventory routes. Exports and restores ask for the passcode while the lock is on. It locks when the app opens and after a minute in the background. Each failed attempt after the fifth adds an increasing delay. The lock hides pages but doesn't encrypt them, which the interface says plainly. Encrypted backup format version 2 adds Step Four drafts and wraps selected sections in an AES-256-GCM payload using Web Crypto. The envelope contains `{ format, version, salt, iv, ciphertext }`. Each export uses a fresh 16-byte salt and 12-byte nonce. PBKDF2 uses SHA-256 and 600,000 iterations. The format and version are authenticated with the ciphertext. The password is required for restore and is held only for the operation.
 
 Import accepts encrypted format version 1 and earlier `daymark-backup` JSON files (versions 1 and 2). The unencrypted legacy restore path preserves the backup contact, drafts and inventory. New imports validate the envelope size, decrypt and validate the selected sections, then show the restore scope for confirmation. Restore writes all selected sections in one IndexedDB transaction.
 
@@ -35,19 +47,23 @@ Import accepts encrypted format version 1 and earlier `daymark-backup` JSON file
 
 Headings use Fraunces, a variable serif under the SIL Open Font License, bundled in `public/assets/fonts` with its license so it works offline. Its `SOFT` and `WONK` axes give the wordmark and italic tagline their rounded, leafy character. Surfaces sit on a faint grain texture (`assets/images/grain.svg`) with layered shadow tokens. On phones the tab bar floats as a frosted pill.
 
-The growth mark (`js/core/growth.js`) is an SVG sprig that gains a leaf at 1, 7, 30, 60, 90, 180 and 270 days, 1 year, 18 months and 2 years, and blooms after two years. A ring around it fills toward the next milestone. The Today hero follows the local time of day (morning, afternoon, evening, night) with a greeting, a suggested practice and a tinted sky. These are CSS overlays on the single daybreak image, so no extra artwork is needed.
+The growth mark (`js/core/growth.js`) is an SVG sprig that gains a leaf on the calendar days of the 24-hour, 1-week, 30-, 60- and 90-day, 6- and 9-month, 1-year, 18-month and 2-year milestones, and blooms at two years. Leaf days come from `sobriety()`, so a leaf never appears before its milestone. A ring around it fills toward the next milestone. The Today hero follows the local time of day (morning, afternoon, evening, night) with a greeting, a suggested practice and a tinted sky. These are CSS overlays on the single daybreak image, so no extra artwork is needed.
 
 Route changes use the View Transitions API where available, and cards rise in on arrival. Milestone days get drifting leaves. All motion stops when the device or the app's Motion setting asks for reduced motion. The CSP disallows inline `style` attributes, so dynamic values such as the breathing phase length are set through the CSSOM (`style.setProperty`).
 
-Milestone share cards are drawn on a canvas from the bundled artwork and fonts, previewed as the canvas itself (no `blob:` image URLs under the CSP), and shared through the Web Share API with a download fallback. They show the milestone only, never the sobriety date.
+Milestone share cards are drawn on a canvas from the bundled artwork and fonts, previewed as the canvas itself (no `blob:` image URLs under the CSP), and shared through the Web Share API with a download fallback. The picker also offers today's day count. They show the milestone only, never the sobriety date.
+
+Generated files (backups, calendar reminders, milestone images) are saved by `js/core/files.js`. Home Screen apps on iPhone and iPad use the share sheet, which offers Save to Files. Other browsers use a download link. Backups and calendar files are saved from a Save button in a second dialog, so the share sheet gets a fresh tap after the slow encryption step.
+
+Daily reminders are an `.ics` calendar file with floating local times and a daily repeat. The calendar app delivers the alerts, so there's no server or notification permission. The file contains only the reminder text and a link to the practice.
 
 ## Calendar model
 
-The chosen local date counts as zero. An integer Gregorian ordinal gives elapsed calendar days across daylight saving time and leap years. The “24 hours” milestone uses the next calendar date. Months and years use the start date as the anchor and clamp to the last day of shorter target months. Progress measures the fraction from the latest milestone or day zero to the next milestone. The app checks the local date on focus, on visibility, and periodically while open.
+The chosen local date counts as zero. An integer Gregorian ordinal gives elapsed calendar days across daylight saving time and leap years. The “24 hours” milestone uses the next calendar date. Months and years use the start date as the anchor and clamp to the last day of shorter target months. Progress measures the fraction from the latest milestone or day zero to the next milestone. The app checks the local date on focus, on visibility, and periodically while open. The prayer of the day rotates with a step that has no common factor with the number of prayers, so every prayer comes up.
 
 ## PWA
 
-Install precaches the complete release in a cache keyed by scope and version. The worker caches the HTML entry point by its directory URL so the Pages redirect from `index.html` works with offline navigation. It serves the entry point and static assets from the same cache to keep the shell and content on the same release. The fallback page handles other navigation in scope when the network is unavailable. Unlisted requests use the network. The app does not cache external pages or place personal data in Cache Storage.
+Install precaches the complete release in a cache keyed by scope and version. The worker caches the HTML entry point by its directory URL so the Pages redirect from `index.html` works with offline navigation. It serves the entry point and static assets from the same cache to keep the shell and content on the same release. The fallback page handles other navigation in scope when the network is unavailable. Unlisted requests use the network. The app does not cache external pages or place personal data in Cache Storage. When the app becomes visible or comes back online, it checks for a new worker at most once an hour, because installed apps can stay open for days. The manifest includes real screenshots and shortcut icons for richer install sheets.
 
 A new worker remains waiting while the current worker serves installed clients. The app displays **Reload to update** when the worker has cached the new release. Selecting it sends an activation message and reloads that tab after the controller changes. Activation removes old app caches in the same scope and leaves IndexedDB intact. Other open tabs continue showing their current page and receive the new files when reloaded. Every deployment that changes the shell or library must use a new cache version.
 

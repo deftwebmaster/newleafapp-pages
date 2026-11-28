@@ -24,6 +24,20 @@ function iso({ year, month, day }) {
 
 const pad = number => String(number).padStart(2, '0');
 
+// Moves a calendar date forward by whole days. Returns null for an invalid date.
+export function shiftDate(value, days) {
+  const date = parseDate(value);
+  return date ? iso(addDays(date, days)) : null;
+}
+
+// Rotates through a list one item per day. The step is coprime with the list length so every item appears.
+export function dailyIndex(dayNumber, length) {
+  if (!length) return -1;
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const step = [7, 5, 3, 1].find(value => gcd(value, length) === 1);
+  return ((dayNumber * step) % length + length) % length;
+}
+
 export function today(date = new Date()) {
   return iso({ year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() });
 }
@@ -66,9 +80,9 @@ export function sobriety(value, endValue = today()) {
   const remainder = ordinal(end) - ordinal(addMonths(start, totalMonths));
 
   const milestones = [
-    ...[[1, '24 hours'], [30, '30 days'], [60, '60 days'], [90, '90 days']]
+    ...[[1, '24 hours'], [7, '1 week'], [30, '30 days'], [60, '60 days'], [90, '90 days']]
       .map(([amount, label]) => [addDays(start, amount), label]),
-    ...[[6, '6 months'], [9, '9 months'], [12, '1 year']]
+    ...[[6, '6 months'], [9, '9 months'], [12, '1 year'], [18, '18 months']]
       .map(([amount, label]) => [addMonths(start, amount), label]),
   ];
   const nextYear = Math.max(2, years + 1);
@@ -77,11 +91,15 @@ export function sobriety(value, endValue = today()) {
   }
   const marks = milestones.map(([date, label]) => ({
     label, date: iso(date), day: ordinal(date) - startDay,
-  }));
+  })).sort((a, b) => a.day - b.day);
+  // The growth mark gains a leaf on the same calendar days as these milestones.
+  const leafDays = ['24 hours', '1 week', '30 days', '60 days', '90 days', '6 months', '9 months', '1 year', '18 months']
+    .map(label => marks.find(mark => mark.label === label).day);
+  leafDays.push(ordinal(addMonths(start, 24)) - startDay);
   const reachedToday = marks.find(mark => days === mark.day);
   const next = marks.find(mark => days < mark.day);
   const last = marks.filter(mark => days >= mark.day).at(-1)?.day ?? 0;
-  return { days, years, months, remainder, marks, next, reachedToday, percent: Math.floor((days - last) / (next.day - last) * 100) };
+  return { days, years, months, remainder, marks, leafDays, next, reachedToday, percent: Math.floor((days - last) / (next.day - last) * 100) };
 }
 
 export function durationLabel(stats) {

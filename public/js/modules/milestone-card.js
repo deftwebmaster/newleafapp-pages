@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { saveFile } from '../core/files.js';
 import { escape, icon } from '../core/ui.js';
 
 // Square-ish 4:5 portrait suits most social feeds. The card shows the milestone only, never the date.
@@ -17,7 +18,7 @@ function loadImage(src) {
 }
 
 function split(label) {
-  const match = /^(\d+)\s+(.+)$/.exec(label);
+  const match = /^([\d,]+)\s+(.+)$/.exec(label);
   return match ? [match[1], match[2]] : [label, ''];
 }
 
@@ -49,6 +50,8 @@ export async function drawMilestoneCard(canvas, label) {
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   images ??= Promise.all([loadImage('./assets/images/daybreak.jpg'), loadImage(config.brandMark)]);
+  // Let a later attempt retry instead of reusing a failed load.
+  images.catch(() => { images = null; });
   const [[background, mark]] = await Promise.all([images, document.fonts?.load('300 200px Fraunces'),
     document.fonts?.load('italic 400 60px Fraunces'), document.fonts?.load('500 60px Fraunces')].map(item => item ?? null));
 
@@ -91,7 +94,7 @@ export async function drawMilestoneCard(canvas, label) {
   const [number, unit] = split(label);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#fffdf0';
-  ctx.font = `300 ${number.length > 2 ? 230 : 300}px Fraunces, Georgia, serif`;
+  ctx.font = `300 ${number.length > 4 ? 190 : number.length > 2 ? 230 : 300}px Fraunces, Georgia, serif`;
   ctx.fillText(number, 540, 690);
   ctx.font = '650 38px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#f4d891';
@@ -111,11 +114,14 @@ export function milestoneCardSection(stats) {
   const reached = stats?.marks.filter(mark => mark.day <= stats.days) ?? [];
   if (!reached.length) return '';
   const chosen = stats.reachedToday ?? reached.at(-1);
+  // Today's count, unless it's already one of the milestones.
+  const count = stats.reachedToday ? '' : `${stats.days.toLocaleString()} ${stats.days === 1 ? 'day' : 'days'}`;
   return `<section class="panel milestone-card" aria-labelledby="milestone-card-title">
     <h2 id="milestone-card-title">${icon('image')} Celebrate a milestone</h2>
     <p>Make an image to share with your sponsor, home group, or anyone cheering you on. It shows the milestone only, never your date.</p>
     <label class="field"><span>Milestone</span><select name="milestone-card">
       ${reached.map(mark => `<option value="${escape(mark.label)}" ${mark === chosen ? 'selected' : ''}>${escape(mark.label)}</option>`).join('')}
+      ${count ? `<option value="${escape(count)}">${escape(count)} (today’s count)</option>` : ''}
     </select></label>
     <div class="milestone-preview"><canvas role="img" aria-label="${escape(chosen.label)} milestone card"></canvas></div>
     <div class="actions"><button class="button" type="button" data-card-share>${icon('share')} Share image</button>
@@ -128,36 +134,41 @@ function blob(canvas) {
   return new Promise((resolve, reject) => canvas.toBlob(file => file ? resolve(file) : reject(new Error('The image could not be created.')), 'image/png'));
 }
 
-function save(file, name) {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
-
 export function mountMilestoneCard(root) {
   const section = root.querySelector('.milestone-card');
   if (!section) return;
   const canvas = section.querySelector('canvas');
   const select = section.querySelector('select');
   const status = section.querySelector('.milestone-status');
-  let ready = drawMilestoneCard(canvas, select.value);
-  ready.catch(() => { status.textContent = 'The preview could not be drawn. Try reloading the page.'; });
-  select.addEventListener('change', () => {
+  let ready;
+  const draw = () => {
     canvas.setAttribute('aria-label', `${select.value} milestone card`);
-    ready = drawMilestoneCard(canvas, select.value);
-  });
+    const attempt = drawMilestoneCard(canvas, select.value);
+    attempt.then(() => {
+      if (ready === attempt && status.dataset.error) {
+        status.textContent = '';
+        delete status.dataset.error;
+      }
+    }, () => {
+      if (ready !== attempt) return;
+      status.textContent = 'The preview could not be drawn. Try another milestone or reload the page.';
+      status.dataset.error = '';
+    });
+    ready = attempt;
+  };
+  draw();
+  select.addEventListener('change', draw);
   section.addEventListener('click', async event => {
     const share = event.target.closest('[data-card-share]');
     const download = event.target.closest('[data-card-save]');
     if (!share && !download) return;
     try {
-      await ready;
-      const name = `newleaf-${select.value.replace(/\s+/g, '-')}.png`;
+      await ready.catch(() => {
+        // Draw again in case an image failed to load the first time.
+        draw();
+        return ready;
+      });
+      const name = `newleaf-${select.value.replace(/[\s,]+/g, '-')}.png`;
       const file = new File([await blob(canvas)], name, { type: 'image/png' });
       if (share && navigator.canShare?.({ files: [file] })) {
         try {
@@ -168,8 +179,10 @@ export function mountMilestoneCard(root) {
         }
         return;
       }
-      save(file, name);
-      status.textContent = share ? 'Sharing images isn’t supported here, so the image was saved instead.' : 'Image saved.';
+      const result = await saveFile(file, { title: `${select.value} · ${config.name}` });
+      if (result === 'cancelled') return;
+      status.textContent = result === 'shared' ? 'Image ready to save or share.' :
+        share ? 'Sharing images isn’t supported here, so the image was saved instead.' : 'Image saved.';
     } catch (error) {
       status.textContent = error?.message || 'The image could not be prepared.';
     }

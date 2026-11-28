@@ -17,7 +17,7 @@ function entryForm(entry, draft, date) {
     <div class="journal-form-head">
       <h2>${isToday ? 'Tonight' : escape(formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' }))}</h2>
       <label class="field journal-date"><span>Entry date</span>
-        <input type="date" name="journal-date" value="${escape(date)}" max="${today()}" min="0001-01-01"></label>
+        <input type="date" name="journal-date" value="${escape(date)}" max="${escape(date > today() ? date : today())}" min="0001-01-01"></label>
     </div>
     <fieldset class="journal-gratitude">
       <legend>Three things I’m grateful for</legend>
@@ -140,9 +140,11 @@ export const newJournalFilters = () => ({ month: '', query: '', count: pageSize 
 export function journal({ parts, state, journalFilters }) {
   if (parts.length > 1) return null;
   const date = parts[0] ?? today();
-  if (!parseDate(date) || date > today()) return null;
+  if (!parseDate(date)) return null;
   const entry = state.journal.find(item => item.id === date);
   const draft = state.journalDrafts.find(item => item.id === date);
+  // Entries written in a time zone that's already a day ahead stay readable.
+  if (date > today() && !entry && !draft) return null;
   const entries = earlierEntries(state, date);
   const filters = journalFilters.month && !entries.some(item => item.id.startsWith(journalFilters.month))
     ? Object.assign(journalFilters, { month: '' }) : journalFilters;

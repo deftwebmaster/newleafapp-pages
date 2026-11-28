@@ -1,10 +1,12 @@
-import { parseDate, today } from './dates.js';
+import { parseDate, shiftDate, today } from './dates.js';
 
 const SCHEMA = 4;
 const PROFILE_STORES = ['profile', 'preferences', 'favorites'];
 const DATA_STORES = ['journal', 'journalDrafts', 'inventory', 'inventoryDrafts'];
 const STORE_NAMES = [...PROFILE_STORES, ...DATA_STORES];
 const CONTACT_KEYS = { sponsor: 'sponsor', backupContact: 'backup-contact' };
+const OPEN_TIMEOUT = 10_000;
+const CHANNEL = 'newleaf-storage';
 export const backupSections = Object.freeze({
   profile: 'Sobriety date, contacts, preferences and favorites',
   journal: 'Saved journal entries',
@@ -17,7 +19,7 @@ const INVENTORY_STORES = ['inventory', 'inventoryDrafts'];
 export const newInventoryDraftId = worksheet => `new-${worksheet}`;
 export const shareMinutes = Object.freeze([1, 2, 3, 4, 5]);
 export const maxHostPresets = 20;
-export const limits = Object.freeze({ name: 60, phone: 24, gratitude: 280, reflection: 4000, entries: 3700,
+export const limits = Object.freeze({ name: 60, phone: 24, gratitude: 280, reflection: 4000, entries: 40000,
   inventoryAnswer: 4000 });
 export const defaults = Object.freeze({
   theme: 'system', language: 'original', size: 'standard', motion: 'system', shortcut: 'none', onboarding: false,
@@ -32,9 +34,17 @@ export const choices = Object.freeze({
 });
 
 const empty = () => ({ date: null, preferences: { ...defaults }, favorites: [], sponsor: null, backupContact: null, journal: [],
-  journalDrafts: [], inventory: [], inventoryDrafts: [], lastBackup: null });
+  journalDrafts: [], inventory: [], inventoryDrafts: [], lastBackup: null, backupSnooze: null, lock: null });
+// Saved and restored records may be dated up to two days ahead. Time zones differ by up to 26 hours,
+// so a backup made after midnight in one place can be restored where it is still the previous day.
+export const latestRecordDate = () => shiftDate(today(), 2);
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const validDate = date => date === null || (parseDate(date) && date <= today());
+const validDate = date => date === null || (Boolean(parseDate(date)) && date <= latestRecordDate());
+const validUserDate = date => date === null || (Boolean(parseDate(date)) && date <= today());
+const validTimestamp = value => Number.isFinite(value) && Math.abs(value) <= 8.64e15;
+const base64 = value => typeof value === 'string' && value.length <= 128 && /^[A-Za-z0-9+/]+=*$/.test(value);
+const validLock = value => isRecord(value) && base64(value.salt) && base64(value.hash) &&
+  Number.isInteger(value.iterations) && value.iterations >= 100_000 && value.iterations <= 5_000_000;
 const slug = value => typeof value === 'string' && /^[a-z0-9-]{1,80}$/.test(value);
 const validHostPreset = value => isRecord(value) && typeof value.name === 'string' && value.name === value.name.trim() &&
   value.name.length > 0 && value.name.length <= 40 && shareMinutes.includes(value.length) &&
@@ -51,7 +61,7 @@ function validSetting(key, value) {
 const validPhone = value => typeof value === 'string' && value.length <= limits.phone && /^\+?[\d\s().-]{3,}$/.test(value) && /\d{3}/.test(value.replace(/\D/g, ''));
 const validContact = value => value === null || (isRecord(value) && typeof value.name === 'string' &&
   value.name.length <= limits.name && validPhone(value.phone));
-const validEntry = value => isRecord(value) && Boolean(parseDate(value.id)) && value.id <= today() &&
+const validEntry = value => isRecord(value) && Boolean(parseDate(value.id)) && value.id <= latestRecordDate() &&
   Array.isArray(value.gratitude) && value.gratitude.length <= 3 &&
   value.gratitude.every(item => typeof item === 'string' && item.length <= limits.gratitude) &&
   typeof value.reflection === 'string' && value.reflection.length <= limits.reflection;
@@ -144,10 +154,11 @@ function connect() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('daymark-local', SCHEMA);
     let abandoned = false;
-    const timeout = setTimeout(() => {
+    const fail = (reason, message) => {
       abandoned = true;
-      reject(new Error('Storage did not open in time.'));
-    }, 2500);
+      reject(Object.assign(new Error(message), { reason }));
+    };
+    const timeout = setTimeout(() => fail('timeout', 'Storage did not open in time.'), OPEN_TIMEOUT);
     request.onupgradeneeded = ({ oldVersion }) => {
       if (oldVersion < 1) {
         for (const store of ['profile', 'preferences', 'favorites', 'metadata']) request.result.createObjectStore(store, { keyPath: 'id' });
@@ -165,11 +176,13 @@ function connect() {
       if (abandoned) request.result.close();
       else resolve(request.result);
     };
-    request.onerror = () => { clearTimeout(timeout); reject(request.error); };
+    request.onerror = () => {
+      clearTimeout(timeout);
+      if (!abandoned) fail('error', request.error?.message || 'Storage could not be opened.');
+    };
     request.onblocked = () => {
       clearTimeout(timeout);
-      abandoned = true;
-      reject(new Error('Another tab is blocking storage.'));
+      fail('blocked', 'Another Newleaf tab is blocking storage.');
     };
   });
 }
@@ -178,64 +191,116 @@ async function load(database) {
   const transaction = database.transaction(STORE_NAMES, 'readonly');
   const [profile, preferences, favorites, journal, journalDrafts, inventory, inventoryDrafts] = await Promise.all(STORE_NAMES.map(name =>
     requestResult(transaction.objectStore(name).getAll())));
+  const record = id => profile.find(item => item.id === id)?.value;
   const contacts = Object.entries(CONTACT_KEYS).map(([key, id]) => {
-    const value = profile.find(item => item.id === id)?.value;
+    const value = record(id);
     return [key, validContact(value) ? value : null];
   });
   return {
-    date: profile.find(item => item.id === 'sobriety')?.value ?? null,
+    date: record('sobriety') ?? null,
     ...Object.fromEntries(contacts),
     journal: journal.filter(validEntry).map(entryRecord).sort(byNewest),
     journalDrafts: journalDrafts.filter(validEntry).map(entryRecord).sort(byNewest),
     inventory: inventory.filter(validInventoryEntry).map(inventoryRecord).sort(inventoryNewest),
     inventoryDrafts: inventoryDrafts.filter(validInventoryDraft).map(inventoryDraftRecord).sort(inventoryNewest),
-    lastBackup: profile.find(item => item.id === 'last-backup' && Number.isFinite(item.value) &&
-      Math.abs(item.value) <= 8.64e15)?.value ?? null,
+    lastBackup: validTimestamp(record('last-backup')) ? record('last-backup') : null,
+    backupSnooze: validTimestamp(record('backup-reminder')) ? record('backup-reminder') : null,
+    lock: validLock(record('app-lock')) ? { ...record('app-lock') } : null,
     preferences: { ...defaults, ...Object.fromEntries(preferences.filter(item =>
       Object.hasOwn(defaults, item.id) && validSetting(item.id, item.value)).map(item => [item.id, item.value])) },
     favorites: favorites.map(item => item.id).filter(validFavorite),
   };
 }
 
-export async function openStorage() {
+async function connectWithRetry() {
+  try { return await connect(); }
+  catch (error) {
+    // A blocked upgrade needs the other tab closed. Retry other one-off failures once.
+    if (error.reason === 'blocked' || error.reason === 'timeout') throw error;
+    await new Promise(resolve => setTimeout(resolve, 400));
+    return connect();
+  }
+}
+
+export async function storagePersistence(request = false) {
+  const manager = globalThis.navigator?.storage;
+  if (!manager?.persisted) return 'unsupported';
+  try {
+    if (await manager.persisted()) return 'persisted';
+    if (request && manager.persist && await manager.persist()) return 'persisted';
+  } catch {
+    // Some browsers reject the request outside a secure context.
+  }
+  return 'best-effort';
+}
+
+export async function openStorage({ onClose } = {}) {
   let database;
   let state = empty();
+  let failure = null;
+  let closed = false;
+  let externalChange = null;
+  const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(CHANNEL) : null;
+  // Without a channel, other tabs' changes can only be found by rereading on focus.
+  let stale = !channel;
   try {
-    database = await connect();
-    database.onversionchange = () => database.close();
+    database = await connectWithRetry();
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      database.close();
+      onClose?.();
+    };
+    // A newer version of the app in another tab needs this connection closed to upgrade.
+    database.onversionchange = close;
+    // The browser closed the connection, for example when site data was cleared.
+    database.onclose = close;
     state = await load(database);
-  } catch {
+  } catch (error) {
+    failure = error?.reason === 'blocked' ? 'blocked' : 'unavailable';
     database?.close();
     database = null;
   }
+  channel?.addEventListener('message', () => {
+    stale = true;
+    externalChange?.();
+  });
 
-  async function write(stores, change, updateLocal, refresh = true) {
-    if (database) {
-      const transaction = database.transaction(stores, 'readwrite');
-      const done = completed(transaction);
-      try {
-        change(name => transaction.objectStore(name));
-      } catch (error) {
-        transaction.abort();
-        await done.catch(() => {});
-        throw error;
-      }
-      await done;
-      // Draft keystrokes update one dated record without rereading the journals and inventory.
-      if (!refresh) { updateLocal(); return; }
-      try { state = await load(database); }
-      catch {
-        // The transaction committed. Keep the visible state in sync with it.
-        updateLocal();
-      }
-    } else updateLocal();
+  async function write(stores, change, updateLocal, reload = false) {
+    if (!database) {
+      updateLocal();
+      return;
+    }
+    if (closed) throw new Error(`Newleaf was updated or closed in another tab. Reload this page to keep saving.`);
+    const transaction = database.transaction(stores, 'readwrite');
+    const done = completed(transaction);
+    try {
+      change(name => transaction.objectStore(name));
+    } catch (error) {
+      transaction.abort();
+      await done.catch(() => {});
+      throw error;
+    }
+    await done;
+    channel?.postMessage({ stores });
+    // Most changes update the visible state directly. A full restore rereads everything it replaced.
+    if (!reload) { updateLocal(); return; }
+    try { state = await load(database); }
+    catch {
+      // The transaction committed. Keep the visible state in sync with it.
+      updateLocal();
+    }
   }
 
   return {
     get state() { return state; },
+    get stale() { return stale; },
+    get closed() { return closed; },
     persistent: Boolean(database),
+    failure,
+    onExternalChange(callback) { externalChange = callback; },
     update({ date, preferences = {}, sponsor, backupContact }) {
-      if (date !== undefined && !validDate(date)) throw new Error('Choose a valid date up to today.');
+      if (date !== undefined && !validUserDate(date)) throw new Error('Choose a valid date up to today.');
       const contacts = Object.entries({ sponsor, backupContact }).filter(([, value]) => value !== undefined);
       if (contacts.some(([, value]) => !validContact(value))) throw new Error('Enter a phone number with at least three digits.');
       const entries = Object.entries(preferences);
@@ -253,18 +318,19 @@ export async function openStorage() {
         }
       }, () => {
         if (date !== undefined) state.date = date;
-        Object.assign(state, Object.fromEntries(contacts));
-        Object.assign(state.preferences, preferences);
+        for (const [key, value] of contacts) state[key] = value && { name: value.name, phone: value.phone };
+        state.preferences = { ...state.preferences, ...preferences };
       });
     },
     toggle(id) {
       if (!validFavorite(id)) throw new Error('This resource cannot be saved.');
+      const saved = state.favorites.includes(id);
       return write(['favorites'], store => {
-        const favorites = store('favorites');
-        const request = favorites.get(id);
-        request.onsuccess = () => request.result ? favorites.delete(id) : favorites.put({ id });
+        if (saved) store('favorites').delete(id);
+        else store('favorites').put({ id });
       }, () => {
-        state.favorites = state.favorites.includes(id) ? state.favorites.filter(item => item !== id) : [...state.favorites, id];
+        // Match the key order IndexedDB returns on the next load.
+        state.favorites = saved ? state.favorites.filter(item => item !== id) : [...state.favorites, id].sort();
       });
     },
     saveEntry(entry) {
@@ -294,7 +360,7 @@ export async function openStorage() {
       await write(['journalDrafts'], store => keep ? store('journalDrafts').put(record) : store('journalDrafts').delete(record.id), () => {
         const other = state.journalDrafts.filter(item => item.id !== record.id);
         state.journalDrafts = keep ? [record, ...other].sort(byNewest) : other;
-      }, false);
+      });
       return Boolean(keep);
     },
     discardJournalDraft(id) {
@@ -332,7 +398,7 @@ export async function openStorage() {
       }, () => {
         const other = state.inventoryDrafts.filter(item => item.id !== record.id);
         state.inventoryDrafts = keep ? [record, ...other].sort(inventoryNewest) : other;
-      }, false);
+      });
       return keep;
     },
     discardInventoryDraft(id) {
@@ -345,8 +411,23 @@ export async function openStorage() {
         state.lastBackup = value;
       });
     },
+    snoozeBackupReminder(until) {
+      if (!validTimestamp(until)) throw new Error('The reminder could not be updated.');
+      return write(['profile'], store => store('profile').put({ id: 'backup-reminder', value: until }), () => {
+        state.backupSnooze = until;
+      });
+    },
+    setLock(lock) {
+      if (lock !== null && !validLock(lock)) throw new Error('The passcode could not be saved.');
+      const value = lock && { salt: lock.salt, hash: lock.hash, iterations: lock.iterations };
+      return write(['profile'], store => value ? store('profile').put({ id: 'app-lock', value }) : store('profile').delete('app-lock'), () => {
+        state.lock = value;
+      });
+    },
     async refresh() {
-      if (database) state = await load(database);
+      if (!database || closed) return;
+      state = await load(database);
+      if (channel) stale = false;
     },
     replace(snapshot) {
       const next = snapshot ?? empty();
@@ -354,6 +435,7 @@ export async function openStorage() {
       const records = DATA_STORES.filter(name => Object.hasOwn(next, name));
       const stores = [...(profile ? PROFILE_STORES : []), ...records];
       return write(stores, store => {
+        // A restore keeps this device's lock, backup date and reminder. Clearing data removes everything.
         for (const name of stores) if (!snapshot || name !== 'profile') store(name).clear();
         for (const name of records) {
           for (const entry of next[name]) store(name).put(entry);
@@ -369,22 +451,26 @@ export async function openStorage() {
           if (value !== defaults[id]) store('preferences').put({ id, value });
         }
         for (const id of next.favorites) store('favorites').put({ id });
-      }, () => { state = { ...state, ...structuredClone(next) }; });
+      }, () => { state = snapshot ? { ...state, ...structuredClone(next) } : empty(); }, true);
     },
   };
 }
+
+// Settings applied before the first paint by theme.js. IndexedDB stays authoritative.
+const hints = { theme: 'daymark.theme', size: 'daymark.size', motion: 'daymark.motion' };
 
 export function applyPreferences(preferences, persistent) {
   const root = document.documentElement;
   root.dataset.theme = preferences.theme;
   root.dataset.size = preferences.size;
   root.dataset.motion = preferences.motion;
-  if (persistent) {
+  if (!persistent) return;
+  for (const [key, name] of Object.entries(hints)) {
     try {
-      if (preferences.theme === defaults.theme) localStorage.removeItem('daymark.theme');
-      else localStorage.setItem('daymark.theme', preferences.theme);
+      if (preferences[key] === defaults[key]) localStorage.removeItem(name);
+      else localStorage.setItem(name, preferences[key]);
     } catch {
-      // The app still works when the synchronous theme hint cannot be stored.
+      // The app still works when the synchronous hints cannot be stored.
     }
   }
 }

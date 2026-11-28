@@ -7,7 +7,7 @@ export const config = Object.freeze({
   tagline: 'Just for today. Keep growing.',
   site: 'https://steponeart24.com/',
   deployment: 'https://newleafapp.org/',
-  version: '1.7.1',
+  version: '1.8.0',
   themeColor: { light: '#f8f7ef', dark: '#151e19' },
 });
 

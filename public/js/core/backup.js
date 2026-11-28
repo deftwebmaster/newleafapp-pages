@@ -3,8 +3,9 @@ import { parseBackupSections, parseLegacyBackup } from './storage.js';
 const format = 'newleaf-encrypted-backup';
 const version = 2;
 const iterations = 600_000;
-const maxFileSize = 32 * 1024 * 1024;
-const maxDataSize = 23 * 1024 * 1024;
+// Base64 grows data by a third. Leave room for the JSON wrapper.
+const maxDataSize = 48 * 1024 * 1024;
+const maxFileSize = 72 * 1024 * 1024;
 export const maxPassphrase = 256;
 export const minPassphrase = 12;
 export const canEncrypt = Boolean(globalThis.crypto?.subtle);
@@ -72,25 +73,18 @@ export async function unlockBackup({ version, salt, iv, ciphertext }, passphrase
   return parseBackupSections(parsed);
 }
 
-export async function downloadBackup(sections, passphrase) {
-  if (passphrase.length < minPassphrase) throw new Error(`Use at least ${minPassphrase} characters.`);
+// Encrypts the chosen sections and returns a file ready to save or share.
+export async function encryptBackup(sections, passphrase) {
+  if (typeof passphrase !== 'string' || passphrase.length < minPassphrase) throw new Error(`Use at least ${minPassphrase} characters.`);
   // Validate the same sections here and on import so an export is always restorable.
   parseBackupSections(sections);
   const plaintext = encoder.encode(JSON.stringify(sections));
-  if (plaintext.byteLength > maxDataSize) throw new Error('The backup is too large. Export fewer sections per file.');
+  if (plaintext.byteLength > maxDataSize) throw new Error('The backup is too large. Export the journal and Step Four sections in separate files.');
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await backupKey(passphrase, salt, 'encrypt');
   const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: versionData(version) }, key, plaintext);
-  const file = new Blob([JSON.stringify({ format, version, salt: toBase64(salt), iv: toBase64(iv),
-    ciphertext: toBase64(new Uint8Array(encrypted)) })], { type: 'application/json' });
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
   const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
-  link.href = url;
-  link.download = `newleaf-backup-${stamp}.json`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  return new File([JSON.stringify({ format, version, salt: toBase64(salt), iv: toBase64(iv),
+    ciphertext: toBase64(new Uint8Array(encrypted)) })], `newleaf-backup-${stamp}.json`, { type: 'application/json' });
 }

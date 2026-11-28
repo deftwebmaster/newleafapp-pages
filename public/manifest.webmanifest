@@ -10,12 +10,78 @@
   "background_color": "#f8f7ef",
   "theme_color": "#f8f7ef",
   "icons": [
-    { "src": "./assets/icons/newleaf-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./assets/icons/newleaf-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./assets/icons/newleaf-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "./assets/icons/newleaf-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/newleaf-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/newleaf-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "I Need a Moment", "url": "./#/moment" },
-    { "name": "Morning Reflection", "url": "./#/practice/morning" }
+    {
+      "name": "I Need a Moment",
+      "short_name": "Moment",
+      "description": "Breathe and find a next step.",
+      "url": "./#/moment",
+      "icons": [
+        {
+          "src": "./assets/icons/shortcut-pause-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Morning Reflection",
+      "short_name": "Morning",
+      "description": "Begin the day with a few quiet minutes.",
+      "url": "./#/practice/morning",
+      "icons": [
+        {
+          "src": "./assets/icons/shortcut-sunrise-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "categories": [
+    "health",
+    "lifestyle"
+  ],
+  "screenshots": [
+    {
+      "src": "./assets/images/screenshot-today-narrow.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Today: a daily greeting, sobriety tracker and quick support"
+    },
+    {
+      "src": "./assets/images/screenshot-moment-narrow.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "I Need a Moment: guided breathing and next steps"
+    },
+    {
+      "src": "./assets/images/screenshot-today-wide.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Newleaf on a larger screen"
+    }
   ]
 }

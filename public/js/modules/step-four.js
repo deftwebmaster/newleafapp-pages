@@ -103,13 +103,16 @@ function mountInventory(root) {
 function review(worksheets, entries) {
   return `${heading({ title: 'Review your inventory', back: inventoryRoute, backLabel: 'Guided inventory',
     intro: 'Read through your entries at your own pace. Notice what repeats and choose what you want to discuss with your sponsor.' })}
+    ${entries.length ? `<div class="actions reading-actions no-print"><button class="button secondary" type="button" data-action="print">${icon('print')} Print for your sponsor</button></div>
+    <p class="source-note no-print">${icon('lock')} Printing shows every saved answer. Keep printed pages somewhere private.</p>` : ''}
     ${worksheets.map(worksheet => {
       const saved = entries.filter(entry => entry.worksheet === worksheet.id);
-      return readingSection(worksheet.title, saved.length ? saved.map(entry => `<details class="inventory-review-entry">
+      return readingSection(worksheet.title, saved.length ? saved.map(entry => `<details class="inventory-review-entry" data-print-open>
         <summary>${escape(entryTitle(entry))}</summary>
         <dl>${worksheet.fields.map(([prompt], index) => entry.answers[index]?.trim() ?
           `<dt>${escape(prompt)}</dt><dd>${escape(entry.answers[index])}</dd>` : '').join('')}</dl>
-        <a class="button secondary" href="${inventoryRoute}/${worksheet.id}/${escape(entry.id)}">Edit entry</a>
+        <p class="muted inventory-review-date">${escape(formatDate(entry.date))}</p>
+        <a class="button secondary no-print" href="${inventoryRoute}/${worksheet.id}/${escape(entry.id)}">Edit entry</a>
       </details>`).join('') : '<p class="muted">No entries yet.</p>');
     }).join('')}`;
 }

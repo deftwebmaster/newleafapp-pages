@@ -261,6 +261,24 @@ button.link-card { text-align: start; }
 .today-support .card-copy strong { font-size: 1.07rem; }
 .welcome { margin-block-start: 1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
 .welcome p { color: var(--muted); margin-block-start: .45rem; }
+.backup-reminder {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: .65rem .9rem; margin-block: 1rem 0;
+  background: linear-gradient(150deg, var(--amber, var(--surface)), var(--surface) 75%);
+}
+.backup-reminder .card-copy { flex: 1 1 11rem; gap: .3rem; }
+.backup-reminder h2 { font-size: 1.12rem; }
+.backup-reminder p { color: var(--muted); }
+.backup-reminder .actions { flex: 1 1 100%; }
+.lock-form { display: grid; gap: .75rem; max-inline-size: 26rem; }
+.lock-page > .muted { margin-block-start: .5rem; max-inline-size: 38rem; }
+.file-name { display: flex; align-items: center; gap: .4rem; overflow-wrap: anywhere; }
+.file-status:empty { position: absolute; }
+.reminder-choices { display: grid; gap: .6rem; min-inline-size: 0; border: 1px solid var(--line); border-radius: .55rem; padding: .35rem .75rem .75rem; }
+.reminder-choices legend { padding-inline: .25rem; font-weight: 680; }
+.reminder-choice { display: grid; gap: .2rem; }
+.crisis-us { margin-block-start: .5rem; }
+.share-qr-link { inline-size: min(100%, 20rem); text-align: start; }
+.inventory-review-date { font-size: .9rem; margin-block-end: .5rem; }
 
 .page-heading { margin-block-end: 1.35rem; max-inline-size: var(--measure); }
 .page-heading .lead { color: var(--muted); font-size: max(1.04rem, var(--reading)); margin-block-start: .75rem; }
@@ -809,4 +827,8 @@ main[data-enter] .card-grid > :nth-child(n+6), main[data-enter] .reading-section
   .worksheet .reading-section { break-inside: avoid; border: none; padding: 0; margin-block-end: .7rem; }
   .worksheet h2 { font-size: 13pt; }
   .worksheet-lines { block-size: .7in; border: 1px solid #888; }
+  .inventory-review-entry { break-inside: avoid; margin-block-end: .6rem; }
+  .inventory-review-entry > summary { list-style: none; color: black; font-size: 12pt; }
+  .inventory-review-entry > summary::-webkit-details-marker { display: none; }
+  .step-four-inventory .reading-section { border: none; box-shadow: none; padding: 0; }
 }

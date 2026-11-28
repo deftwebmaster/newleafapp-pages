@@ -1,5 +1,6 @@
 import { config } from '../config.js';
-import { daypart, durationLabel, formatDate, sobriety, today } from '../core/dates.js';
+import { dailyIndex, daypart, durationLabel, formatDate, sobriety, today } from '../core/dates.js';
+import { canEncrypt } from '../core/backup.js';
 import { growthMark, leafFall } from '../core/growth.js';
 import { canRead } from './prayers.js';
 import { milestoneCardSection, mountMilestoneCard } from './milestone-card.js';
@@ -37,7 +38,7 @@ function prayerOfTheDay(content, state, date) {
   if (!readable.length) return '';
   const [year, month, day] = date.split('-').map(Number);
   const dayNumber = Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
-  const prayer = readable[((dayNumber * 7) % readable.length + readable.length) % readable.length];
+  const prayer = readable[dailyIndex(dayNumber, readable.length)];
   const text = prayer[state.preferences.language]?.length ? prayer[state.preferences.language] : prayer.original ?? prayer.modern;
   // Show the opening sentences only. The full prayer is one tap away.
   const sentences = text[0].match(/[^.!?]+[.!?]+[”’"]?\s*/g) ?? [text[0]];
@@ -69,6 +70,29 @@ function pinnedShortcut(state, content) {
   };
   const shortcut = shortcuts[state.preferences.shortcut];
   return shortcut ? `<div class="today-pin">${card({ description: 'Pinned shortcut', ...shortcut, symbol: 'pin' })}</div>` : '';
+}
+
+const BACKUP_INTERVAL = 30 * 86_400_000;
+
+// Nudges toward a backup when there's writing that exists only in this browser.
+export function backupDue(state, now = Date.now()) {
+  const writing = state.journal.length || state.journalDrafts.length || state.inventory.length || state.inventoryDrafts.length;
+  if (!writing) return false;
+  if (state.backupSnooze && now < state.backupSnooze) return false;
+  return !state.lastBackup || now - state.lastBackup > BACKUP_INTERVAL;
+}
+
+function backupReminder(state) {
+  if (!backupDue(state)) return '';
+  return `<section class="panel backup-reminder" aria-labelledby="backup-reminder-title">
+    ${badge('download', 'amber')}
+    <div class="card-copy"><h2 id="backup-reminder-title">Keep a copy of your writing</h2>
+      <p>${state.lastBackup ? 'It’s been more than a month since your last backup.' : 'Your journal and inventory are stored only in this browser.'}
+      An encrypted backup protects them if this device is lost or its data is cleared.</p></div>
+    <div class="actions">${canEncrypt ? `<button class="button secondary" type="button" data-action="export">${icon('download')} Create backup</button>` :
+      `<a class="button secondary" href="#/settings">Open Settings</a>`}
+      <button class="button quiet" type="button" data-action="snooze-backup">Remind me later</button></div>
+  </section>`;
 }
 
 export function home({ state, content, registry, parts }) {
@@ -119,6 +143,7 @@ export function home({ state, content, registry, parts }) {
       ${start ? card({ ...start.home, href: `#/${start.id}`, symbol: start.icon }) : ''}
     </div>
     ${pinnedShortcut(state, content)}
+    ${backupReminder(state)}
     ${prayerOfTheDay(content, state, today())}
     <section class="home-section" aria-labelledby="daily-title">
       <h2 id="daily-title">Daily practice</h2>

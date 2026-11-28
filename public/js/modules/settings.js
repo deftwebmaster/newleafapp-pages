@@ -4,6 +4,7 @@ import { formatDate } from '../core/dates.js';
 import { canEncrypt } from '../core/backup.js';
 import { card, escape, external, heading, icon, readingSection, telHref } from '../core/ui.js';
 import { toolkitItem, toolkitTitle } from './toolkit.js';
+import { lockSection } from './privacy-lock.js';
 
 const labels = {
   theme: { system: 'Follow device', light: 'Light', dark: 'Dark' },
@@ -61,7 +62,16 @@ function contactSection(title, contact, label, action, intro) {
     ${contact ? `<button class="button quiet" data-action="remove-${action}">Remove</button>` : ''}</div>`);
 }
 
-export function settings({ parts, content, state, installable, offlineUnavailable }) {
+function storageNote(persistence) {
+  if (persistence === 'persisted') return `<p class="muted">${icon('check')} This browser has agreed to keep ${escape(config.name)}’s data until you remove it.</p>`;
+  if (persistence === 'best-effort') {
+    return `<p class="muted">This browser may clear ${escape(config.name)}’s data if the device runs low on space or the site goes unused for a while. Installing the app helps. Keep a recent backup either way.</p>
+      <p><button class="button quiet" type="button" data-action="persist-storage">Ask this browser to keep my data</button></p>`;
+  }
+  return '';
+}
+
+export function settings({ parts, content, state, installable, offlineUnavailable, persistence, canLock, locked }) {
   if (parts.length) return null;
   const prefs = state.preferences;
   return { title: 'Settings', html: `<div class="reading settings">
@@ -74,6 +84,9 @@ export function settings({ parts, content, state, installable, offlineUnavailabl
       'Optionally add a trusted person to call or text from I Need a Moment.')}
     ${readingSection('Today', `<p>Choose a shortcut to pin on Today.</p>
       <form id="shortcut-form">${preferenceField('shortcut', 'Pinned shortcut', prefs.shortcut)}</form>`)}
+    ${readingSection('Daily reminders', `<p>Add morning and evening reflection reminders to your calendar. Your calendar app sends the alerts, so ${escape(config.name)} doesn’t need notifications or an account.</p>
+      <button class="button secondary" type="button" data-action="reminders">${icon('calendar')} Add reminders to calendar</button>`)}
+    ${lockSection(state, { canLock, locked })}
     ${readingSection('Appearance and reading', `<form class="preferences-grid" id="preference-form">
       ${preferenceField('theme', 'Theme', prefs.theme)}
       ${preferenceField('language', 'Prayer language', prefs.language)}
@@ -91,6 +104,7 @@ export function settings({ parts, content, state, installable, offlineUnavailabl
       <p class="muted" data-last-backup>${state.lastBackup
         ? `Last backup export started ${escape(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(state.lastBackup))}.`
         : 'No backup exports recorded on this device.'}</p>
+      ${storageNote(persistence)}
       ${canEncrypt ? '' : '<p>Open Newleaf over HTTPS to create or restore encrypted backups.</p>'}
       <div class="actions"><button class="button secondary" data-action="export" ${canEncrypt ? '' : 'disabled'}>Create backup</button>
       <button class="button secondary" data-action="choose-import">Restore backup</button>
