@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "prayerCategories": {
     "daily-practice": "Daily Practice",
     "step-prayers": "Step Prayers",
@@ -1519,7 +1519,8 @@
   "references": {
     "steps": "https://www.aa.org/the-twelve-steps",
     "crisis": "https://www.samhsa.gov/find-support/in-crisis",
-    "helplines": "https://findahelpline.com/"
+    "helplines": "https://findahelpline.com/",
+    "meetings": "https://www.aa.org/find-aa"
   },
   "meetingSpark": {
     "categories": {

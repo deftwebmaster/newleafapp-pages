@@ -1,5 +1,5 @@
 import { config } from '../config.js';
-import { dailyIndex, daypart, durationLabel, formatDate, sobriety, today } from '../core/dates.js';
+import { dailyIndex, daypart, durationLabel, formatDate, periodDays, sobriety, today, totalDays } from '../core/dates.js';
 import { canEncrypt } from '../core/backup.js';
 import { growthMark, leafFall } from '../core/growth.js';
 import { canRead } from './prayers.js';
@@ -23,12 +23,14 @@ function heroTracker(state, stats) {
       ${icon('arrow', 'card-arrow')}</a>`;
   }
   const remaining = stats.next.day - stats.days;
-  return `<a class="hero-growth" href="#/sobriety" aria-label="${stats.days.toLocaleString()} calendar ${stats.days === 1 ? 'day' : 'days'} sober. Next milestone ${escape(stats.next.label)} in ${remaining} ${remaining === 1 ? 'day' : 'days'}.">
+  const total = state.preferences.showTotalDays && state.history.length ? totalDays(state.date, state.history) : 0;
+  return `<a class="hero-growth" href="#/sobriety" aria-label="${stats.days.toLocaleString()} calendar ${stats.days === 1 ? 'day' : 'days'} sober. Next milestone ${escape(stats.next.label)} in ${remaining} ${remaining === 1 ? 'day' : 'days'}.${total ? ` ${total.toLocaleString()} total days in recovery.` : ''}">
     ${growthMark(stats, { size: 'hero' })}
     <span class="hero-growth-copy">
       <span class="hero-count">${stats.days.toLocaleString()}</span>
       <span class="hero-count-unit">${stats.days === 1 ? 'day' : 'days'} sober</span>
       <small>Next: ${escape(stats.next.label)} · ${remaining} ${remaining === 1 ? 'day' : 'days'} to go</small>
+      ${total ? `<small>${total.toLocaleString()} total days in recovery</small>` : ''}
     </span>
     ${icon('arrow', 'card-arrow')}</a>`;
 }
@@ -64,6 +66,7 @@ function pinnedShortcut(state, content) {
   const shortcuts = {
     journal: { href: draft ? `#/journal/${draft.id}` : '#/journal', title: draft ? 'Resume journal draft' : 'Open journal' },
     host: { href: '#/meeting-spark/host', title: 'Meeting Spark Host Mode' },
+    'check-in': { href: '#/check-in', title: state.checkins[0]?.id === today() ? 'Update today’s check-in' : 'Daily check-in' },
     morning: { href: '#/practice/morning', title: 'Morning Reflection' },
     'step-work': { href: bookmarkTitle ? `#/${bookmark}` : '#/toolkit/steps', title: 'Continue step work',
       description: bookmarkTitle || 'Browse the Twelve Step guides' },
@@ -76,7 +79,8 @@ const BACKUP_INTERVAL = 30 * 86_400_000;
 
 // Nudges toward a backup when there's writing that exists only in this browser.
 export function backupDue(state, now = Date.now()) {
-  const writing = state.journal.length || state.journalDrafts.length || state.inventory.length || state.inventoryDrafts.length;
+  // Count private writing even while encryption keeps it unreadable, plus the meeting log.
+  const writing = state.sealedCount || state.meetings?.length;
   if (!writing) return false;
   if (state.backupSnooze && now < state.backupSnooze) return false;
   return !state.lastBackup || now - state.lastBackup > BACKUP_INTERVAL;
@@ -84,16 +88,18 @@ export function backupDue(state, now = Date.now()) {
 
 function backupReminder(state) {
   if (!backupDue(state)) return '';
-  return `<section class="panel backup-reminder" aria-labelledby="backup-reminder-title">
-    ${badge('download', 'amber')}
-    <div class="card-copy"><h2 id="backup-reminder-title">Keep a copy of your writing</h2>
-      <p>${state.lastBackup ? 'It’s been more than a month since your last backup.' : 'Your journal and inventory are stored only in this browser.'}
-      An encrypted backup protects them if this device is lost or its data is cleared.</p></div>
-    <div class="actions">${canEncrypt ? `<button class="button secondary" type="button" data-action="export">${icon('download')} Create backup</button>` :
-      `<a class="button secondary" href="#/settings">Open Settings</a>`}
-      <button class="button quiet" type="button" data-action="snooze-backup">Remind me later</button></div>
+  return `<section class="backup-reminder" aria-labelledby="backup-reminder-title">
+    ${icon('download', 'backup-reminder-icon')}
+    <p class="backup-reminder-copy"><strong id="backup-reminder-title">Back up your writing</strong>
+      <span>${state.lastBackup ? 'Your last backup is over a month old.' : 'It’s stored only in this browser.'}</span></p>
+    <span class="backup-reminder-actions">${canEncrypt ? '<button class="button secondary" type="button" data-action="export">Back up</button>' :
+      '<a class="button secondary" href="#/settings/privacy">Settings</a>'}
+      <button class="button quiet" type="button" data-action="snooze-backup">Later</button></span>
   </section>`;
 }
+
+// New to Recovery is most useful early on. It stays available from More.
+const NEWCOMER_DAYS = 90;
 
 export function home({ state, content, registry, parts }) {
   if (parts.length) return null;
@@ -126,8 +132,13 @@ export function home({ state, content, registry, parts }) {
           ${heroTracker(state, stats)}
           ${suggestHref ? `<a class="hero-suggest" href="${escape(suggestHref)}">${escape(time.cta)} ${icon('arrow')}</a>` : ''}
         </div>
-        <span class="hero-seal">
-          <img src="${escape(config.organizationLogo)}" alt="${escape(config.organization)} crest" width="640" height="640">
+        <span class="hero-seals">
+          <span class="hero-seal">
+            <img src="${escape(config.organizationLogo)}" alt="${escape(config.organization)} crest" width="640" height="640">
+          </span>
+          <span class="hero-seal hero-seal-partner">
+            <img src="${escape(config.partner.mark)}" alt="${escape(config.partner.name)} crest" width="640" height="640">
+          </span>
         </span>
       </div>
     </section>
@@ -140,19 +151,21 @@ export function home({ state, content, registry, parts }) {
       ${state.sponsor ? `<div class="sponsor-strip">${badge('phone', 'clay')}
         <span class="card-copy"><strong>${escape(state.sponsor.name || 'Your sponsor')}</strong><span>One call away.</span></span>
         <span class="actions">${sponsorActions(state.sponsor, { compact: true })}</span></div>` : ''}
-      ${start ? card({ ...start.home, href: `#/${start.id}`, symbol: start.icon }) : ''}
+      ${start && !(stats && stats.days >= NEWCOMER_DAYS) ? card({ ...start.home, href: `#/${start.id}`, symbol: start.icon }) : ''}
     </div>
     ${pinnedShortcut(state, content)}
     ${backupReminder(state)}
     ${prayerOfTheDay(content, state, today())}
     <section class="home-section" aria-labelledby="daily-title">
       <h2 id="daily-title">Daily practice</h2>
-      <div class="card-grid">${content.practices.map(item => card({
+      <div class="card-grid practice-tiles">${content.practices.map(item => card({
         href: `#/practice/${item.id}`, title: item.title,
         description: item.short, symbol: item.icon, tone: item.tone,
       })).join('')}
-      ${card({ href: '#/journal', title: 'Journal', symbol: 'pen', tone: 'clay',
-        description: state.journal[0]?.id === today() ? 'Today’s entry is saved.' : 'Gratitude and an honest look at the day.' })}
+      ${card({ href: '#/journal', title: 'Journal', symbol: 'pen', tone: 'clay', done: state.journal.some(entry => entry.id === today()),
+        description: state.journal.some(entry => entry.id === today()) ? 'Today’s entry is saved.' : 'Gratitude and an honest look at the day.' })}
+      ${card({ href: '#/check-in', title: 'Daily check-in', symbol: 'pulse', tone: 'sage', done: state.checkins.some(entry => entry.id === today()),
+        description: state.checkins.some(entry => entry.id === today()) ? 'You checked in today.' : 'Mood, cravings and what’s weighing on you.' })}
       ${card({ href: '#/moment/breathe', title: 'Breathe', symbol: 'wind', tone: 'lavender', description: 'A minute of slow, steady breathing.' })}</div>
     </section>
     <section class="home-section" aria-labelledby="resource-title">
@@ -168,12 +181,51 @@ export function home({ state, content, registry, parts }) {
     </section>`}` };
 }
 
+function milestoneRow(mark, stats) {
+  const reached = mark.day <= stats.days;
+  return `<li><span>${badge(reached ? 'check' : 'calendar')} ${escape(mark.label)}<span class="sr-only">${reached ? ', reached' : ', upcoming'}</span></span>
+    <time datetime="${mark.date}">${escape(formatDate(mark.date))}</time></li>`;
+}
+
+// The two most recent milestones and everything ahead. Older ones fold away.
+function milestoneDates(stats) {
+  const reached = stats.marks.filter(mark => mark.day <= stats.days);
+  const earlier = reached.slice(0, -2);
+  const shown = stats.marks.filter(mark => !earlier.includes(mark));
+  return `<section class="panel"><h2>Milestone dates</h2>
+    ${earlier.length ? `<details class="milestone-earlier"><summary>Earlier milestones (${earlier.length})</summary>
+      <ul class="plain-list milestone-list">${earlier.map(mark => milestoneRow(mark, stats)).join('')}</ul></details>` : ''}
+    <ul class="plain-list milestone-list">${shown.map(mark => milestoneRow(mark, stats)).join('')}</ul>
+  </section>`;
+}
+
+// Earlier periods of sobriety. Time before a relapse still counts.
+function journeySection(state) {
+  const { history, date } = state;
+  const total = totalDays(date, history);
+  const periods = history.map((period, index) => {
+    const days = periodDays(period);
+    return `<li><span class="card-copy"><strong>${escape(formatDate(period.start))} – ${escape(formatDate(period.end))}</strong>
+      <span>${days.toLocaleString()} ${days === 1 ? 'day' : 'days'}</span></span>
+      <button class="button quiet" type="button" data-action="remove-period" data-index="${index}" aria-label="Remove the period starting ${escape(formatDate(period.start))}">Remove</button></li>`;
+  }).join('');
+  return `<section class="panel journey" aria-labelledby="journey-title">
+    <h2 id="journey-title">Your journey</h2>
+    <p>${history.length ? `Including earlier time, you have <strong>${total.toLocaleString()} ${total === 1 ? 'day' : 'days'}</strong> of recovery. Every one of them counts.` :
+      'If you’ve had sober time before, you can record it here. Earlier time still counts.'}</p>
+    ${periods ? `<ul class="plain-list journey-list">${periods}</ul>` : ''}
+    <div class="actions"><button class="button secondary" type="button" data-action="add-period">${icon('calendar')} Add earlier time</button></div>
+    ${history.length ? `<label class="check-field"><input type="checkbox" name="show-total-days" ${state.preferences.showTotalDays ? 'checked' : ''}> Show total days on Today</label>` : ''}
+  </section>`;
+}
+
 export function tracker({ state, parts }) {
   if (parts.length) return null;
   const stats = sobriety(state.date);
   const date = state.date;
   const controls = `<div class="actions"><button class="button" data-action="edit-date">${date ? 'Edit date' : 'Set sobriety date'}</button>
-    ${date ? '<button class="button quiet" data-action="reset-date">Reset date</button>' : ''}</div>`;
+    ${date ? `<button class="button secondary" data-action="start-again">${icon('sunrise')} Start again</button>
+      <button class="button quiet" data-action="reset-date">Remove date</button>` : ''}</div>`;
   const details = stats ? `
     <section class="panel count-panel">
       ${stats.reachedToday ? leafFall(14) : ''}
@@ -190,15 +242,15 @@ export function tracker({ state, parts }) {
       <progress max="100" value="${stats.percent}" aria-label="Progress from your previous milestone"></progress>
       <p class="muted">${stats.next.day - stats.days} calendar ${stats.next.day - stats.days === 1 ? 'day' : 'days'} to go</p>
     </section>
-    <section class="panel"><h2>Milestone dates</h2><ul class="plain-list milestone-list">${stats.marks.map(mark => `
-      <li><span>${badge(mark.day <= stats.days ? 'check' : 'calendar')} ${escape(mark.label)}<span class="sr-only">${mark.day <= stats.days ? ', reached' : ', upcoming'}</span></span>
-      <time datetime="${mark.date}">${escape(formatDate(mark.date))}</time></li>`).join('')}</ul></section>
-    ${milestoneCardSection(stats)}` : `
+    ${milestoneDates(stats)}
+    ${milestoneCardSection(stats)}
+    ${journeySection(state)}` : `
     <section class="panel count-panel"><div class="count-growth">${growthMark(null, { size: 'large' })}</div>
       <h2>${date ? 'Check the calendar' : 'Start where you are'}</h2>
       <p>${date ? 'Your saved sobriety date is ahead of the device’s current date. Check the device clock or edit your date.' :
         'You can set a date whenever it feels right. You can use all the other resources today.'}</p>${controls}
-    </section>`;
+    </section>
+    ${journeySection(state)}`;
   return { title: 'Sobriety', mount: mountMilestoneCard, html: `<div class="reading">
     ${heading({ title: 'Sobriety tracker', intro: 'Every day gives you another chance to practice recovery.', back: '#/today', backLabel: 'Today' })}
     ${details}

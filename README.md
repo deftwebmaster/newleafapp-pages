@@ -2,7 +2,7 @@
 
 Newleaf is a browser-local recovery companion for sobriety milestones, prayer, morning and evening reflection, difficult moments, and Twelve Step sponsorship. It runs from static files and works offline after its first successful online load.
 
-App by John Hyder & Matt Livingston.
+Newleaf is a partnership between John Hyder ([StepOneArt](https://steponeart24.com/)) and Matt Livingston ([voidhaze](https://voidhaze.com/)), who leads its design and development.
 
 ## Run locally
 
@@ -16,13 +16,13 @@ Open [Newleaf locally](http://127.0.0.1:8765/). A local loopback address is a se
 
 ## Tests
 
-The date math, backup encryption and validation, passcode lock, reminder calendar, backup reminder and crisis-line region check have unit tests. They need Node 20 or later and no packages:
+Unit tests cover date math and sobriety history, backup encryption and validation, the passcode lock and data encryption, calendar files, 90 in 90, amends suggestions, the backup reminder and the crisis-line region check. Release checks confirm that every script is in the offline shell, that manifest images exist, that the app and cache versions match, that library cross-references resolve, and that no asset is left unused. They need Node 20 or later and no packages:
 
 ```sh
 npm test
 ```
 
-`package.json` exists only for the test command. Cloudflare Pages still serves `public/` with no build.
+`package.json` exists only for the test command. Cloudflare Pages still serves `public/` with no build. GitHub Actions runs a syntax check and the tests on every push and pull request (`.github/workflows/test.yml`).
 
 ## Static hosting and Cloudflare Pages
 
@@ -40,8 +40,8 @@ Production is configured for [newleafapp.org](https://newleafapp.org/) with the 
 | `public/js/config.js` | Product name, tagline, StepOneArt link, theme colors, deployment URL, app version |
 | `public/js/registry.js` | Feature IDs, navigation placement, home cards and renderers |
 | `public/js/app.js` | Hash routing, shell, actions, dialog, preference and PWA integration |
-| `public/js/core/` | Calendar dates, time of day, IndexedDB, validated backups, content loader, growth mark, passcode hashing, file saving and shared UI |
-| `public/js/modules/` | Today, tracker, milestone cards, prayers, guided practice, journal, breathing, difficult moments, toolkit, settings, passcode lock and calendar reminders |
+| `public/js/core/` | Calendar dates, time of day, IndexedDB, validated backups, content loader, growth mark, passcode hashing, record encryption, file saving and shared UI |
+| `public/js/modules/` | Today, tracker and journey, milestone cards, prayers, guided practice, journal, check-ins, meetings, breathing, urge surfing and HALT, difficult moments, toolkit, Step Four inventory, Step Eight amends, settings, passcode lock and calendar reminders |
 | `tests/` | Node unit tests (`npm test`) |
 | `public/content/library.json` | Versioned recovery library and source metadata |
 | `public/css/app.css` | Design tokens, Fraunces type, motion, adaptive layout, accessibility and print styles |
@@ -59,7 +59,7 @@ Production is configured for [newleafapp.org](https://newleafapp.org/) with the 
 
 ## Branding and versions
 
-Change in-app branding, the StepOneArt logo and artwork, and the deployment URL in `public/js/config.js`. Change surface colors and type in `public/css/app.css`. When rebranding, sync the browser-facing manifest, initial HTML metadata, offline title, and icon files. Keep the manifest ID and app scope stable for existing installs. The app uses the current host for preview links and the configured base URL on the production origin.
+Change in-app branding, the StepOneArt logo and artwork, the voidhaze marks (`partner.mark` for the Today hero, `partner.logo` for the About voidhaze page), and the deployment URL in `public/js/config.js`. Change surface colors and type in `public/css/app.css`. When rebranding, sync the browser-facing manifest, initial HTML metadata, offline title, and icon files. Keep the manifest ID and app scope stable for existing installs. The app uses the current host for preview links and the configured base URL on the production origin.
 
 Update `config.version` for an app release and `library.json`’s `version` for a content release. Increment `CACHE_VERSION` in `sw.js` whenever any precached file changes, even for content-only releases. Increment database and backup schemas only for data format changes and provide explicit migration code.
 
@@ -69,9 +69,9 @@ The [daybreak artwork](public/assets/images/daybreak.jpg) was generated with bui
 
 Browser storage is tied to the site’s origin. To move data from a previous Newleaf address, create an encrypted backup in Settings on the previous site, then restore it in Settings on `newleafapp.org`.
 
-The `daymark-local` IndexedDB database uses schema 4. It retains its original name so existing installs keep their data. Journal drafts and Step Four drafts are stored separately from their saved entries. Step Four keeps the current prompt with each draft. Drafts save half a second after typing stops and immediately when leaving the page. Synchronous localStorage hints for theme, text size and motion avoid a flash or reflow at startup. IndexedDB is authoritative. Open tabs keep each other up to date through a BroadcastChannel.
+The `daymark-local` IndexedDB database uses schema 5. It retains its original name so existing installs keep their data. Journal drafts and Step Four drafts are stored separately from their saved entries. Step Four keeps the current prompt with each draft. Drafts save half a second after typing stops and immediately when leaving the page. Synchronous localStorage hints for theme, text size and motion avoid a flash or reflow at startup. IndexedDB is authoritative. Open tabs keep each other up to date through a BroadcastChannel.
 
-Personal data stored in the browser is readable within that browser profile. After the first meaningful save, Newleaf asks the browser to keep its storage persistent so it isn't cleared automatically. Settings shows whether the browser agreed. An optional passcode in Settings hides the journal and Step Four inventory on this device. It doesn't encrypt them. New backups are encrypted with a user-chosen password and can include settings, saved journal entries, drafts, Step Four inventory, and Step Four drafts. Today suggests a backup when there's writing and no backup in the last 30 days. Settings shows when this browser last saved a backup. In a Home Screen app on iPhone or iPad, backups and images open the share sheet, where **Save to Files** works. Keep the backup file and password together for restore. Restore replaces the sections shown in the confirmation dialog. Older JSON backups are still supported. Clearing personal data erases all personal stores. If IndexedDB is unavailable or another tab blocks it, Newleaf displays a notice with a Reload button and keeps changes in memory for that visit. If another tab updates the database, this tab asks for a reload before saving again.
+Personal data stored in the browser is readable within that browser profile. After the first meaningful save, Newleaf asks the browser to keep its storage persistent so it isn't cleared automatically. Settings shows whether the browser agreed. An optional passcode in Settings hides the journal, check-ins, Step Four inventory and amends list on this device. With encryption turned on, it also encrypts them. A forgotten passcode then makes them unrecoverable without a backup. New backups are encrypted with a user-chosen password and can include the profile and settings, journal entries and drafts, Step Four inventory and drafts, the amends list, the meeting log and check-ins. Today suggests a backup when there's writing and no backup in the last 30 days. Settings shows when this browser last saved a backup. In a Home Screen app on iPhone or iPad, backups and images open the share sheet, where **Save to Files** works. Keep the backup file and password together for restore. Restore replaces the sections shown in the confirmation dialog. Older JSON backups are still supported. Clearing personal data erases all personal stores. If IndexedDB is unavailable or another tab blocks it, Newleaf displays a notice with a Reload button and keeps changes in memory for that visit. If another tab updates the database, this tab asks for a reload before saving again.
 
 The browser downloads the app shell and library during the initial service worker installation. Subsequent updates prepare a complete cache and wait for **Reload to update**. An open or installed app checks for updates at most once an hour when it comes back on screen. Web links and phone services require their respective connections. Install instructions are in Settings. On iOS, open the app in Safari and use **Share → Add to Home Screen**.
 
@@ -81,6 +81,6 @@ The browser downloads the app shell and library during the initial service worke
 - Checked Chromium install eligibility and manifest validation, an offline deep-link reload, and a two-version service worker update that preserved local data.
 - Checked keyboard navigation and focus, light and dark themes, narrow and landscape layouts, enlarged reading text, and calendar calculations across daylight saving transitions and leap years.
 - Physical-device installation, VoiceOver and TalkBack walkthroughs, and production-origin smoke tests remain release checks. Native sharing varies by browser. The app offers clipboard and manual copying where needed.
-- The library includes cleared prayer text and excerpts, the short Serenity Prayer, the Step Eleven Peace Prayer, and original Newleaf companion prayers. The emergency and crisis numbers are labeled for the United States and shown first on devices in U.S. time zones. Elsewhere, the app leads with a link to find a local helpline. Morning and evening reminders are offered as a calendar file, so the app needs no server or notification permission. See the [editorial review](docs/EDITORIAL-REVIEW.md).
+- The library includes cleared prayer text and excerpts, the short Serenity Prayer, the Step Eleven Peace Prayer, and original Newleaf companion prayers. The emergency and crisis numbers are labeled for the United States and shown first on devices in U.S. time zones. Elsewhere, the app leads with a link to find a local helpline. Morning and evening reminders are offered as a calendar file, so the app needs no server or notification permission. See the [editorial record](docs/EDITORIAL-REVIEW.md).
 
 [Implementation plan](docs/IMPLEMENTATION-PLAN.md) · [Roadmap](docs/ROADMAP.md)

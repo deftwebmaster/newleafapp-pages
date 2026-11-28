@@ -3,6 +3,7 @@ import { validStepBookmark } from '../core/storage.js';
 import { card, escape, external, favoriteButton, heading, icon, list, paragraphs, readingSection, shareButton, stepBookmarkButton } from '../core/ui.js';
 import { prayerLinks, readingLink } from './recovery.js';
 import { inventoryRoute, stepFourInventory } from './step-four.js';
+import { amendsCard, amendsPage } from './amends.js';
 
 const itemSets = { steps: 'steps', readings: 'readings', worksheets: 'worksheets', printables: 'worksheets' };
 const symbols = { steps: 'leaf', worksheets: 'file', printables: 'print', readings: 'book' };
@@ -31,9 +32,18 @@ function resourceLinks(ids, content) {
     card({ href: `#/${item.route}`, title: toolkitTitle(item), symbol: symbols[item.group] ?? 'toolkit' })).join('')}</div>`;
 }
 
+// A name chosen from the Step Four suggestions, used once to prefill a new amends entry.
+let amendDraftName = '';
+export function prefillAmendName(name) { amendDraftName = name; }
+
 export function toolkit({ content, parts, registry, state }) {
   if (parts[0] === 'steps' && parts[1] === 'step-4' && parts[2] === 'inventory') {
     return stepFourInventory({ content, parts: parts.slice(3), state });
+  }
+  if (parts[0] === 'steps' && parts[1] === 'step-8' && parts[2] === 'amends') {
+    // A suggested name prefills the next new entry only.
+    if (!parts[3]) amendDraftName = '';
+    return amendsPage({ content, parts: parts.slice(3), state, name: amendDraftName });
   }
   const inventory = card({ href: inventoryRoute, title: 'Guided Step Four inventory',
     description: 'Work through the worksheets privately and come back to saved entries.', symbol: 'pen', tone: 'sage' });
@@ -76,6 +86,7 @@ export function toolkit({ content, parts, registry, state }) {
   if (item.number) {
     body = `${readingSection('Purpose and principles', paragraphs([item.principle + '. Discuss this suggested approach and pace with your sponsor.']))}
       ${item.number === 4 ? inventory : ''}
+      ${item.number === 8 || item.number === 9 ? amendsCard() : ''}
       ${readingSection('Reading assignment', readingLink(item.reading, content))}
       ${readingSection('Discussion questions', list(item.questions))}
       ${readingSection(item.number === 4 ? 'Try a sample inventory' : 'Practice the principle', paragraphs(item.exercises))}

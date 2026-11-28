@@ -19,15 +19,23 @@ Database `daymark-local`, version 4. Each store uses `id` as its key path. The n
 | `profile` | `last-backup` | Local timestamp of the last saved or shared backup file. Excluded from backups. |
 | `profile` | `backup-reminder` | Timestamp until which the Today backup reminder stays hidden. Excluded from backups. |
 | `profile` | `app-lock` | `{ salt, hash, iterations }` for the optional passcode, a base64 PBKDF2-SHA-256 hash. Excluded from backups and kept on restore. Clearing personal data removes it. |
+| `profile` | `vault` | `{ salt, iv, wrapped, iterations }` when encryption is on: the AES-GCM data key, wrapped with a key derived from the passcode. Excluded from backups and kept on restore. |
+| `profile` | `sobriety-history` | Earlier sober periods, `[{ start, end }]`, up to 100. |
+| `profile` | `phone-list` | `[{ id, name, phone, role }]`, up to 50 people. |
+| `profile` | `home-group` | Meeting name string. No record when unset. |
+| `profile` | `meeting-goal` | `{ start }` for 90 meetings in 90 days. No record when unset. |
 | `preferences` | `theme`, `language`, `size`, `motion`, `shortcut`, `onboarding`, `hideJournalPreviews`, `hostPresets`, `stepBookmark` | One validated setting per record |
 | `favorites` | Resource route path | Presence means saved |
 | `journal` | Local calendar date as `YYYY-MM-DD` | `{ id, gratitude: [up to 3 strings], reflection }`, one entry per day |
 | `journalDrafts` | Local calendar date as `YYYY-MM-DD` | The entry being edited, separate from the saved journal |
 | `inventory` | Entry UUID | `{ id, worksheet, date, updated, answers }`, with an answer for each worksheet prompt |
 | `inventoryDrafts` | Entry UUID or `new-<worksheet>` | Inventory fields with `prompt`, the zero-based active prompt. One new-entry draft per worksheet. |
+| `amends` | Entry UUID | `{ id, name, harm, amend, status, date, updated }`. Status is `not-ready`, `willing` or `made`. |
+| `meetings` | Entry UUID | `{ id, date, name, note }` |
+| `checkins` | Local calendar date as `YYYY-MM-DD` | `{ id, mood (1–5), craving (0–10), triggers, note, updated }`, one per day |
 | `metadata` | `schema` | Schema marker |
 
-Version 1 created `profile`, `preferences`, `favorites` and `metadata`. Version 2 added `journal`, and version 3 added `journalDrafts` and `inventory`. Version 4 adds `inventoryDrafts`. Add future stores by checking `oldVersion` in `onupgradeneeded` and keeping existing data. Updating a preference writes its individual key. Toggling a favorite writes or deletes its key. Saving a journal or inventory entry writes the entry and removes its draft in the same transaction. Clear updates all personal stores, while backup restore updates only the backed-up stores.
+Version 1 created `profile`, `preferences`, `favorites` and `metadata`. Version 2 added `journal`, and version 3 added `journalDrafts` and `inventory`. Version 4 added `inventoryDrafts`, and version 5 adds `amends`, `meetings` and `checkins`. Add future stores by checking `oldVersion` in `onupgradeneeded` and keeping existing data. Updating a preference writes its individual key. Toggling a favorite writes or deletes its key. Saving a journal or inventory entry writes the entry and removes its draft in the same transaction. Clear updates all personal stores, while backup restore updates only the backed-up stores.
 
 After a write commits, the visible state is updated directly. Only a full restore rereads every store. Each write posts a message on the `newleaf-storage` BroadcastChannel. Other open tabs reread storage when they're visible and the user isn't mid-edit. Without BroadcastChannel, a tab rereads on focus.
 
@@ -39,7 +47,11 @@ After the first meaningful save, the app asks the browser to keep its storage pe
 
 The localStorage keys `daymark.theme`, `daymark.size` and `daymark.motion` are synchronous copies for first paint. They're written only when they differ from the defaults. Successful database reads replace them with the authoritative values.
 
-The optional passcode lock covers the journal and Step Four inventory routes. Exports and restores ask for the passcode while the lock is on. It locks when the app opens and after a minute in the background. Each failed attempt after the fifth adds an increasing delay. The lock hides pages but doesn't encrypt them, which the interface says plainly. Encrypted backup format version 2 adds Step Four drafts and wraps selected sections in an AES-256-GCM payload using Web Crypto. The envelope contains `{ format, version, salt, iv, ciphertext }`. Each export uses a fresh 16-byte salt and 12-byte nonce. PBKDF2 uses SHA-256 and 600,000 iterations. The format and version are authenticated with the ciphertext. The password is required for restore and is held only for the operation.
+Optional encryption covers the journal, journal drafts, check-ins, Step Four inventory and drafts, and the amends list. A random AES-GCM-256 data key encrypts each record as `{ id, sealed: { iv, data } }`. The store name and record ID are authenticated as additional data, so sealed records can't be moved between stores or keys. The data key is wrapped with an AES-GCM key derived from the passcode (PBKDF2-SHA-256, 310,000 iterations). Changing the passcode rewraps only the key. Record IDs, which are dates and UUIDs, and record counts stay visible. While locked, the key is dropped from memory along with the decrypted records. Turning encryption on or off rewrites all private records in one transaction. Web Crypto runs before each transaction opens, because a transaction closes while it waits on other work. A forgotten passcode makes encrypted records unrecoverable, and the interface says so before encryption is turned on.
+
+The optional passcode lock covers the journal, check-in, Step Four inventory and amends routes. Exports and restores ask for the passcode while the lock is on. It locks when the app opens and after a minute in the background. Each failed attempt after the fifth adds an increasing delay. On its own, the lock hides pages without encrypting them, and the interface says so. Encryption is a separate opt-in that needs the passcode.
+
+Encrypted backup format version 2 added Step Four drafts. Version 3 adds the amends, meeting and check-in sections and the new profile fields. Profiles from older backups keep this device's history, phone list and meeting setup on restore. Each encrypted backup wraps selected sections in an AES-256-GCM payload using Web Crypto. The envelope contains `{ format, version, salt, iv, ciphertext }`. Each export uses a fresh 16-byte salt and 12-byte nonce. PBKDF2 uses SHA-256 and 600,000 iterations. The format and version are authenticated with the ciphertext. The password is required for restore and is held only for the operation.
 
 Import accepts encrypted format version 1 and earlier `daymark-backup` JSON files (versions 1 and 2). The unencrypted legacy restore path preserves the backup contact, drafts and inventory. New imports validate the envelope size, decrypt and validate the selected sections, then show the restore scope for confirmation. Restore writes all selected sections in one IndexedDB transaction.
 
@@ -68,6 +80,8 @@ Install precaches the complete release in a cache keyed by scope and version. Th
 A new worker remains waiting while the current worker serves installed clients. The app displays **Reload to update** when the worker has cached the new release. Selecting it sends an activation message and reloads that tab after the controller changes. Activation removes old app caches in the same scope and leaves IndexedDB intact. Other open tabs continue showing their current page and receive the new files when reloaded. Every deployment that changes the shell or library must use a new cache version.
 
 ## Accessibility
+
+Settings groups its sections in four `details` elements. A route such as `#/settings/people` or `#/settings/privacy` opens one group, which lets other pages link straight to the right place. After saving a check-in or logging a meeting, focus moves to the result instead of the top of the page.
 
 Use native links, forms, fieldsets, buttons, and dialogs. The shell provides labeled navigation, a skip link and a focus target for route changes. Confirm destructive changes in a modal with focus initially on Cancel. Use the system text scale, three reading sizes, sufficient text and focus contrast, reduced-motion preferences, and responsive navigation. Screen reader and native installation checks should be repeated on physical devices before publication.
 

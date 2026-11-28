@@ -34,6 +34,9 @@ const paths = {
   trash: '<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v6m4-6v6"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/>',
+  pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>',
+  'calendar-check': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.5 1.5M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.5-1.5"/>',
 };
 
 const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -54,14 +57,14 @@ export function badge(name, tone = 'sage') {
   return `<span class="icon-badge tone-${tone}">${icon(name)}</span>`;
 }
 
-export function card({ href, dialogAction, title, description, symbol, tone = 'sage', label = '' }) {
+export function card({ href, dialogAction, title, description, symbol, tone = 'sage', label = '', done = false }) {
   const tag = dialogAction ? 'button' : 'a';
   const attributes = dialogAction ? `type="button" data-action="${escape(dialogAction)}" aria-haspopup="dialog"` : `href="${escape(href)}"`;
-  return `<${tag} class="link-card" ${attributes}>
+  return `<${tag} class="link-card${done ? ' is-done' : ''}" ${attributes}>
     ${badge(symbol, tone)}
-    <span class="card-copy">${label ? `<small>${escape(label)}</small>` : ''}<strong>${escape(title)}</strong>
+    <span class="card-copy">${label ? `<small>${escape(label)}</small>` : ''}<strong>${escape(title)}${done ? '<span class="sr-only">, done today</span>' : ''}</strong>
     ${description ? `<span>${escape(description)}</span>` : ''}</span>
-    ${icon('arrow', 'card-arrow')}
+    ${done ? `<span class="card-done" aria-hidden="true">${icon('check')}</span>` : icon('arrow', 'card-arrow')}
   </${tag}>`;
 }
 
@@ -86,8 +89,8 @@ export function external(url, label) {
   return `<a class="external" href="${escape(url)}" rel="noreferrer">${escape(label)} ${icon('external')}<span class="external-note"> (online)</span></a>`;
 }
 
-export function readingSection(title, body) {
-  return `<section class="reading-section"><h2>${escape(title)}</h2>${body}</section>`;
+export function readingSection(title, body, level = 2) {
+  return `<section class="reading-section"><h${level}>${escape(title)}</h${level}>${body}</section>`;
 }
 
 export function favoriteButton(state, id) {
@@ -105,6 +108,12 @@ export function stepBookmarkButton(state, path) {
     aria-pressed="${pinned}">${icon('pin')} Pin step work to Today</button>`;
 }
 
+// A text message link with a prepared body. The "?&body=" form works on iPhone and Android.
+export function smsHref(phone, body = '') {
+  const number = telHref(phone);
+  return body ? `sms:${number}?&body=${encodeURIComponent(body)}` : `sms:${number}`;
+}
+
 export function telHref(phone) {
   return String(phone ?? '').replace(/[^\d+]/g, '');
 }
@@ -114,6 +123,23 @@ export function sponsorActions(sponsor, { compact = false } = {}) {
     return `<button class="button secondary" type="button" data-action="edit-sponsor">${icon('phone')} Add your sponsor’s number</button>`;
   }
   return contactActions(sponsor, 'my sponsor', { compact, primary: true });
+}
+
+// One row per person on the phone list, with call and text.
+export function phoneListActions(people, { limit = Infinity } = {}) {
+  if (!people?.length) return '';
+  const shown = people.slice(0, limit);
+  const rest = people.slice(limit);
+  return `${phoneRows(shown)}${rest.length ? `<details class="phone-list-more"><summary>Everyone else (${rest.length})</summary>${phoneRows(rest)}</details>` : ''}`;
+}
+
+function phoneRows(people) {
+  return `<ul class="plain-list phone-list">${people.map(person => {
+    const number = telHref(person.phone);
+    return `<li><span class="card-copy"><strong>${escape(person.name)}</strong>${person.role ? `<span>${escape(person.role)}</span>` : ''}</span>
+      <span class="actions"><a class="button secondary" href="tel:${escape(number)}" aria-label="Call ${escape(person.name)}">${icon('phone')} Call</a>
+      <a class="button secondary" href="sms:${escape(number)}" aria-label="Text ${escape(person.name)}">${icon('message')} Text</a></span></li>`;
+  }).join('')}</ul>`;
 }
 
 export function backupContactActions(contact) {

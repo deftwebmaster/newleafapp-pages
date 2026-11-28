@@ -102,6 +102,19 @@ export function sobriety(value, endValue = today()) {
   return { days, years, months, remainder, marks, leafDays, next, reachedToday, percent: Math.floor((days - last) / (next.day - last) * 100) };
 }
 
+// Calendar days in a past sobriety period, from its start date to the day it ended.
+export function periodDays({ start, end }) {
+  const first = parseDate(start);
+  const last = parseDate(end);
+  return first && last && start <= end ? ordinal(last) - ordinal(first) : 0;
+}
+
+// Current calendar days plus every recorded earlier period.
+export function totalDays(date, history = [], endValue = today()) {
+  const current = sobriety(date, endValue)?.days ?? 0;
+  return current + history.reduce((sum, period) => sum + periodDays(period), 0);
+}
+
 export function durationLabel(stats) {
   const plural = (value, unit) => `${value} ${unit}${value === 1 ? '' : 's'}`;
   return [stats.years && plural(stats.years, 'year'), stats.months && plural(stats.months, 'month'),

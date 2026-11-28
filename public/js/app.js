@@ -1,18 +1,23 @@
 import { config, shareURL } from './config.js';
 import { loadContent } from './core/content.js';
-import { daypart, today } from './core/dates.js';
+import { daypart, formatDate, today } from './core/dates.js';
 import { canEncrypt, encryptBackup, maxPassphrase, minPassphrase, readBackup, unlockBackup } from './core/backup.js';
 import { canShareFile, homeScreenApp, saveFile } from './core/files.js';
 import { canLock, checkPasscodeFormat, createLock, matchesLock } from './core/passcode.js';
 import { applyPreferences, backupSections, limits, makeBackupSections, openStorage, storagePersistence } from './core/storage.js';
-import { escape, heading, icon, prefersReducedMotion } from './core/ui.js';
+import { escape, heading, icon, prefersReducedMotion, smsHref } from './core/ui.js';
 import { navigation, registry } from './registry.js';
 import { renderPrayerResults } from './modules/prayers.js';
 import { preferenceField } from './modules/settings.js';
 import { newJournalFilters, readEntry } from './modules/journal.js';
 import { inventoryRoute, readInventoryDraft } from './modules/step-four.js';
 import { lockPage, passcodeField, protectedRoute } from './modules/privacy-lock.js';
-import { reminderCalendar, reminderFields } from './modules/reminders.js';
+import { meetingCalendar, reminderCalendar, reminderFields } from './modules/reminders.js';
+import { createVault, openVault, rewrapVault } from './core/vault.js';
+import { readCheckin } from './modules/checkin.js';
+import { readMeeting, weekdayOptions } from './modules/meetings.js';
+import { amendsRoute, readAmend } from './modules/amends.js';
+import { prefillAmendName } from './modules/toolkit.js';
 
 const byId = id => document.getElementById(id);
 const main = byId('main');
@@ -37,11 +42,14 @@ let lastUpdateCheck = Date.now();
 let persistenceRequested = false;
 const draftTimers = new Map();
 
-const isLocked = () => Boolean(app.storage?.state.lock) && !app.unlocked;
+// Locked until the passcode is entered. With encryption on, also locked until the data key is open.
+const isLocked = () => Boolean(app.storage?.state.lock) &&
+  (!app.unlocked || (Boolean(app.storage.state.vault) && !app.storage.unlocked));
 
 function context(parts = []) {
   return { parts, registry, filters, journalFilters, content: app.content, state: app.storage.state, installable: Boolean(app.installPrompt),
-    offlineUnavailable: app.offlineUnavailable, persistence: app.persistence, canLock, locked: isLocked() };
+    offlineUnavailable: app.offlineUnavailable, persistence: app.persistence, canLock, locked: isLocked(),
+    persistent: Boolean(app.storage?.persistent) };
 }
 
 function route() {
@@ -219,8 +227,11 @@ dialog.addEventListener('cancel', event => {
 async function verifyPasscode(passcode) {
   const wait = app.lockUntil - Date.now();
   if (wait > 0) throw new Error(`Too many attempts. Try again in ${Math.ceil(wait / 1000)} seconds.`);
-  if (await matchesLock(app.storage.state.lock, String(passcode ?? ''))) {
+  const value = String(passcode ?? '');
+  if (await matchesLock(app.storage.state.lock, value)) {
     app.lockFailures = 0;
+    const { vault } = app.storage.state;
+    if (vault && !app.storage.unlocked) await app.storage.unlockVault(await openVault(vault, value));
     app.unlocked = true;
     return;
   }
@@ -354,6 +365,93 @@ function editDate() {
     } });
 }
 
+function startAgain(trigger) {
+  const { date, history } = app.storage.state;
+  if (!date) return editDate();
+  const current = today();
+  openDialog({ title: 'Start again', origin: trigger, confirm: 'Save new start date',
+    body: `<p>Starting again takes courage. The time you had still counts, and what you learned stays with you.</p>
+      <label class="field"><span>New start date</span><input type="date" name="date" value="${current}" min="${escape(date)}" max="${current}" required data-initial-focus></label>
+      <label class="check-field"><input type="checkbox" name="keep" checked> Keep my time since ${escape(formatDate(date))} in my journey</label>
+      <p class="muted">Today may be a good day to call your sponsor or someone on your phone list.</p>`,
+    submit: async data => {
+      const next = String(data.get('date'));
+      if (!next || next < date || next > today()) throw new Error(`Choose a date from ${formatDate(date)} to today.`);
+      const keep = Boolean(data.get('keep')) && next > date;
+      await app.storage.update({ date: next, history: keep ? [{ start: date, end: next }, ...history].slice(0, 100) : undefined });
+      announce('Your new start date is saved. One day at a time.');
+    } });
+}
+
+function addPeriod(trigger) {
+  const current = today();
+  openDialog({ title: 'Add earlier sober time', origin: trigger, confirm: 'Add to journey',
+    body: `<p>Record a time you were sober before your current date. It’s added to your total.</p>
+      <label class="field"><span>Started</span><input type="date" name="start" max="${current}" required data-initial-focus></label>
+      <label class="field"><span>Ended</span><input type="date" name="end" max="${current}" required></label>`,
+    submit: async data => {
+      const start = String(data.get('start'));
+      const end = String(data.get('end'));
+      if (!start || !end || start > end) throw new Error('Choose a start date on or before the end date.');
+      const { history } = app.storage.state;
+      if (history.length >= 100) throw new Error('Your journey can hold up to 100 earlier periods.');
+      await app.storage.update({ history: [...history, { start, end }] });
+      announce('Earlier time added to your journey.');
+    } });
+}
+
+function editPerson(trigger) {
+  const { phoneList } = app.storage.state;
+  const person = phoneList.find(item => item.id === trigger.dataset.id);
+  openDialog({ title: person ? `Edit ${person.name}` : 'Add to your phone list', origin: trigger, confirm: 'Save',
+    body: `<p>This stays on this device. You can include it in an encrypted backup.</p>
+      <label class="field"><span>Name</span><input name="name" maxlength="${limits.name}" autocomplete="off" required value="${escape(person?.name ?? '')}" data-initial-focus></label>
+      <label class="field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" maxlength="${limits.phone}" autocomplete="off" required value="${escape(person?.phone ?? '')}"></label>
+      <label class="field"><span>How you know them</span><input name="role" maxlength="${limits.role}" autocomplete="off" placeholder="Optional, such as Home group" value="${escape(person?.role ?? '')}"></label>`,
+    submit: async data => {
+      const next = { id: person?.id ?? crypto.randomUUID(), name: String(data.get('name')).trim(),
+        phone: String(data.get('phone')).trim(), role: String(data.get('role')).trim() };
+      if (!next.name) throw new Error('Enter a name.');
+      const list = person ? phoneList.map(item => item.id === person.id ? next : item) : [...phoneList, next];
+      if (list.length > limits.phoneList) throw new Error(`Your phone list can hold up to ${limits.phoneList} people.`);
+      await app.storage.update({ phoneList: list });
+      announce(`${next.name} saved.`);
+      keepData();
+    } });
+}
+
+function gratitudeMessage(form) {
+  const items = new FormData(form).getAll('gratitude').map(item => String(item).trim()).filter(Boolean);
+  if (!items.length) return '';
+  return `Today I’m grateful for:\n${items.map((item, index) => `${index + 1}. ${item}`).join('\n')}`;
+}
+
+// Prepares a text to the sponsor or anyone on the phone list. Nothing leaves the device until a button is chosen.
+function sendGratitude(trigger) {
+  const message = gratitudeMessage(trigger.form ?? main.querySelector('#journal-form'));
+  if (!message) {
+    announce('Write at least one gratitude first.');
+    return;
+  }
+  const { sponsor, backupContact, phoneList } = app.storage.state;
+  const people = [sponsor && { name: sponsor.name || 'your sponsor', phone: sponsor.phone },
+    backupContact && { name: backupContact.name || 'your backup contact', phone: backupContact.phone }, ...phoneList].filter(Boolean);
+  openDialog({ title: 'Send your gratitude list', origin: trigger, cancel: 'Done',
+    body: `<label class="field"><span>Message</span><textarea name="gratitude-message" rows="6" maxlength="1200" data-initial-focus>${escape(message)}</textarea></label>
+      ${people.length ? `<div class="actions gratitude-recipients">${people.map(person =>
+        `<a class="button secondary" href="${escape(smsHref(person.phone, message))}" data-sms="${escape(person.phone)}">${icon('message')} Text ${escape(person.name)}</a>`).join('')}</div>` :
+        '<p class="muted">Add your sponsor in Settings to text them in one tap.</p>'}
+      <div class="actions">${navigator.share ? `<button class="button secondary" type="button" data-action="share-gratitude">${icon('share')} Share</button>` : ''}
+        <button class="button quiet" type="button" data-action="copy-gratitude">${icon('copy')} Copy</button></div>
+      <p class="muted gratitude-status" role="status"></p>` });
+}
+
+dialog.addEventListener('input', event => {
+  if (event.target.name !== 'gratitude-message') return;
+  const body = event.target.value;
+  dialog.querySelectorAll('[data-sms]').forEach(link => { link.href = smsHref(link.dataset.sms, body); });
+});
+
 function setLock(trigger) {
   openDialog({ title: 'Set a passcode', origin: trigger, confirm: 'Set passcode',
     body: `<p>Your journal and Step Four inventory will ask for this passcode when ${escape(config.name)} opens and after a minute in the background.</p>
@@ -379,7 +477,11 @@ function changeLock(trigger) {
       const passcode = String(data.get('passcode'));
       checkPasscodeFormat(passcode);
       if (passcode !== data.get('confirm-passcode')) throw new Error('The new passcodes do not match.');
-      await verifyPasscode(data.get('current'));
+      const current = String(data.get('current'));
+      await verifyPasscode(current);
+      // With encryption on, the same data key is rewrapped with the new passcode.
+      const { vault } = app.storage.state;
+      if (vault) await app.storage.rewrapVault(await rewrapVault(vault, current, passcode));
       await app.storage.setLock(await createLock(passcode));
       announce('Passcode changed.');
     } });
@@ -387,11 +489,99 @@ function changeLock(trigger) {
 
 function removeLock(trigger) {
   openDialog({ title: 'Remove passcode?', origin: trigger, confirm: 'Remove passcode', danger: true,
-    body: `<p>Your journal and Step Four inventory will open without a passcode.</p>${passcodeField('current', 'Current passcode', { initial: true })}`,
+    body: `<p>Your private writing will open without a passcode.${app.storage.state.vault ? ' Encryption will be turned off first.' : ''}</p>
+      ${passcodeField('current', 'Current passcode', { initial: true })}`,
     submit: async data => {
       await verifyPasscode(data.get('current'));
+      await flushDrafts();
+      if (app.storage.state.vault) await app.storage.disableVault();
       await app.storage.setLock(null);
       announce('Passcode removed.');
+    } });
+}
+
+function enableVault(trigger) {
+  openDialog({ title: 'Encrypt your writing', origin: trigger, confirm: 'Encrypt', danger: true,
+    body: `<p>Your journal, check-ins, Step Four inventory and amends list will be encrypted on this device with your passcode.</p>
+      <p><strong>If you forget your passcode, encrypted writing can’t be recovered</strong>, even by clearing data. Keep an encrypted backup with its own password.</p>
+      ${passcodeField('current', 'Passcode', { initial: true })}`,
+    submit: async data => {
+      const passcode = String(data.get('current'));
+      await verifyPasscode(passcode);
+      await flushDrafts();
+      const { record, key } = await createVault(passcode);
+      await app.storage.enableVault(record, key);
+      announce('Your writing is now encrypted.');
+    } });
+}
+
+function disableVault(trigger) {
+  openDialog({ title: 'Turn off encryption?', origin: trigger, confirm: 'Turn off encryption', danger: true,
+    body: `<p>Your writing will be stored without encryption. The passcode will still hide it from view.</p>
+      ${passcodeField('current', 'Passcode', { initial: true })}`,
+    submit: async data => {
+      await verifyPasscode(data.get('current'));
+      await flushDrafts();
+      await app.storage.disableVault();
+      announce('Encryption turned off.');
+    } });
+}
+
+// Hides private pages and forgets the encryption key until the passcode is entered again.
+async function lockApp() {
+  await flushDrafts();
+  app.unlocked = false;
+  app.storage.lockVault();
+}
+
+function editHomeGroup(trigger) {
+  openDialog({ title: 'Home group', origin: trigger, confirm: 'Save',
+    body: `<label class="field"><span>Meeting name</span><input name="name" maxlength="${limits.meetingName}" autocomplete="off"
+      value="${escape(app.storage.state.homeGroup ?? '')}" placeholder="Leave blank to clear" data-initial-focus></label>`,
+    submit: async data => {
+      const name = String(data.get('name')).trim();
+      await app.storage.update({ homeGroup: name || null });
+      announce(name ? 'Home group saved.' : 'Home group cleared.');
+    } });
+}
+
+function startMeetingGoal(trigger) {
+  const current = today();
+  openDialog({ title: 'Start 90 in 90', origin: trigger, confirm: 'Start',
+    body: `<p>Count meetings for 90 days from your start date. Meetings you’ve already logged since then are included.</p>
+      <label class="field"><span>Start date</span><input type="date" name="start" value="${current}" max="${current}" required data-initial-focus></label>`,
+    submit: async data => {
+      const start = String(data.get('start'));
+      if (!start || start > today()) throw new Error('Choose today or an earlier date.');
+      await app.storage.update({ meetingGoal: { start } });
+      announce('90 in 90 started. Keep coming back.');
+      keepData();
+    } });
+}
+
+function meetingReminder(trigger) {
+  openDialog({ title: 'Add a weekly meeting', origin: trigger, confirm: 'Create calendar file',
+    body: `<p>Your calendar will remind you 30 minutes before, every week.</p>
+      <label class="field"><span>Meeting</span><input name="name" maxlength="${limits.meetingName}" autocomplete="off" required
+        value="${escape(app.storage.state.homeGroup ?? '')}" data-initial-focus></label>
+      <div class="preferences-grid"><label class="field"><span>Day</span><select name="weekday">${weekdayOptions()}</select></label>
+      <label class="field"><span>Time</span><input type="time" name="time" value="19:00" required></label></div>`,
+    submit: async data => {
+      const name = String(data.get('name')).trim();
+      const calendar = meetingCalendar({ name, weekday: Number(data.get('weekday')), time: String(data.get('time')) });
+      const file = new File([calendar], `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'meeting'}.ics`, { type: 'text/calendar' });
+      return fileReady({ title: 'Calendar file ready', file,
+        intro: 'Open the file to add the meeting to your calendar. On iPhone, open it from Safari or Files.',
+        saved: async result => result === 'shared' ? 'Calendar file shared.' : 'Calendar file download started. Open it to add the meeting.' });
+    } });
+}
+
+function confirmDelete({ trigger, title, body, run, message, after }) {
+  openDialog({ title, origin: trigger, confirm: 'Delete', danger: true, body: `<p>${escape(body)}</p>`,
+    submit: async () => {
+      await run();
+      announce(message);
+      after?.();
     } });
 }
 
@@ -531,12 +721,43 @@ const actions = {
   'edit-backup-contact': trigger => editContact(trigger, 'backupContact', 'Backup contact'),
   'remove-backup-contact': trigger => removeContact(trigger, 'backupContact', 'Backup contact'),
   'reset-date': () => openDialog({
-    title: 'Reset sobriety date?', body: '<p>The current date will be removed. Your journey continues, and you can add a new date whenever you’re ready.</p>',
-    confirm: 'Reset date', danger: true, submit: async () => {
+    title: 'Remove sobriety date?', body: '<p>The current date will be removed, and it won’t be added to your journey. To keep this time, choose Start again instead.</p>',
+    confirm: 'Remove date', danger: true, submit: async () => {
       await app.storage.update({ date: null });
-      announce('Sobriety date reset.');
+      announce('Sobriety date removed.');
     },
   }),
+  'start-again': startAgain,
+  'add-period': addPeriod,
+  'remove-period': trigger => {
+    const index = Number(trigger.dataset.index);
+    const period = app.storage.state.history[index];
+    if (!period) return;
+    openDialog({ title: 'Remove this period?', origin: trigger, confirm: 'Remove', danger: true,
+      body: `<p>${escape(formatDate(period.start))} – ${escape(formatDate(period.end))} will be removed from your journey.</p>`,
+      submit: async () => {
+        await app.storage.update({ history: app.storage.state.history.filter(item => item !== period) });
+        announce('Period removed.');
+      } });
+  },
+  'edit-person': editPerson,
+  'remove-person': trigger => {
+    const person = app.storage.state.phoneList.find(item => item.id === trigger.dataset.id);
+    if (!person) return;
+    openDialog({ title: `Remove ${person.name}?`, origin: trigger, confirm: 'Remove', danger: true,
+      body: '<p>Their name and number will be removed from this device.</p>',
+      submit: async () => {
+        await app.storage.update({ phoneList: app.storage.state.phoneList.filter(item => item.id !== person.id) });
+        announce(`${person.name} removed.`);
+      } });
+  },
+  'send-gratitude': sendGratitude,
+  'share-gratitude': async () => {
+    const text = dialog.querySelector('[name="gratitude-message"]')?.value ?? '';
+    try { await navigator.share({ text }); } catch { /* Cancelled or unavailable. */ }
+  },
+  'copy-gratitude': () => clipboard(dialog.querySelector('[name="gratitude-message"]')?.value ?? '', 'Message copied.',
+    dialogOrigin, dialog.querySelector('.gratitude-status'), dialog.querySelector('[name="gratitude-message"]')),
   favorite: async trigger => {
     const id = trigger.dataset.key;
     await app.storage.toggle(id);
@@ -547,7 +768,7 @@ const actions = {
   },
   share: trigger => share(trigger, { title: trigger.dataset.shareTitle ?? app.page.shareTitle,
     url: shareURL(trigger.dataset.shareRoute ?? location.hash.slice(1)) }),
-  'share-app': trigger => share(trigger, { title: `${config.name} by ${config.organization}`, url: config.deployment }),
+  'share-app': trigger => share(trigger, { title: config.shareTitle, url: config.deployment }),
   'share-qr': origin => openDialog({ title: `Share ${config.name} by QR code`, origin, cancel: 'Done',
     body: `<div class="share-qr">
       <p>Scan with your phone camera to open ${escape(config.name)}.</p>
@@ -588,13 +809,37 @@ const actions = {
   'set-lock': setLock,
   'change-lock': changeLock,
   'remove-lock': removeLock,
-  'lock-now': () => {
-    app.unlocked = false;
+  'lock-now': async () => {
+    await lockApp();
     announce('Locked.');
     render({ chrome: true });
   },
+  'enable-vault': enableVault,
+  'disable-vault': disableVault,
+  'edit-home-group': editHomeGroup,
+  'start-meeting-goal': startMeetingGoal,
+  'stop-meeting-goal': trigger => openDialog({ title: 'Stop tracking 90 in 90?', origin: trigger, confirm: 'Stop',
+    body: '<p>Your meeting log stays. Only the 90-day count is cleared.</p>', submit: async () => {
+      await app.storage.update({ meetingGoal: null });
+      announce('90 in 90 cleared.');
+    } }),
+  'meeting-reminder': meetingReminder,
+  'delete-meeting': trigger => {
+    const meeting = app.storage.state.meetings.find(item => item.id === trigger.dataset.id);
+    if (meeting) confirmDelete({ trigger, title: 'Remove this meeting?', body: `${meeting.name} on ${formatDate(meeting.date)} will be removed from your log.`,
+      run: () => app.storage.deleteMeeting(meeting.id), message: 'Meeting removed.' });
+  },
+  'delete-checkin': trigger => confirmDelete({ trigger, title: 'Delete this check-in?', body: 'This check-in will be removed from this device.',
+    run: () => app.storage.deleteCheckin(trigger.dataset.id), message: 'Check-in deleted.',
+    after: () => { if (location.hash !== '#/check-in') location.hash = '#/check-in'; } }),
+  'delete-amend': trigger => confirmDelete({ trigger, title: 'Delete this entry?', body: 'This person will be removed from your amends list.',
+    run: () => app.storage.deleteAmend(trigger.dataset.id), message: 'Entry deleted.', after: () => { location.hash = amendsRoute; } }),
+  'add-amend-suggestion': trigger => {
+    prefillAmendName(trigger.dataset.name ?? '');
+    location.hash = `${amendsRoute}/new`;
+  },
   'clear-data': () => openDialog({
-    title: 'Clear personal data?', body: '<p>This removes your sobriety date, recovery contacts, journal, Step Four inventory, all drafts, preferences, favorites, passcode and backup export date. You can save an encrypted backup first.</p>',
+    title: 'Clear personal data?', body: '<p>This removes your sobriety date and history, contacts and phone list, journal, check-ins, meeting log, Step Four inventory, amends list, all drafts, preferences, favorites, passcode, encryption and backup export date. You can save an encrypted backup first.</p>',
     confirm: 'Clear data', danger: true, submit: async () => {
       for (const form of draftTimers.keys()) cancelDraft(form);
       await Promise.allSettled([pendingJournalDraft, pendingInventoryDraft]);
@@ -669,6 +914,52 @@ main.addEventListener('submit', async event => {
       field.focus();
     } finally {
       button.disabled = false;
+      pending.delete(form);
+    }
+    return;
+  }
+  if (['checkin-form', 'meeting-form', 'amend-form'].includes(form.id)) {
+    event.preventDefault();
+    if (pending.has(form)) return;
+    const status = form.querySelector('[role="alert"]');
+    status.textContent = '';
+    pending.add(form);
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    try {
+      if (form.id === 'checkin-form') {
+        const checkin = readCheckin(form);
+        if (!checkin.mood) throw new Error('Choose how you’re feeling.');
+        await app.storage.saveCheckin(checkin);
+        announce(checkin.craving >= 7 ? 'Check-in saved. You don’t have to face this craving alone.' : 'Check-in saved.');
+        if (form.isConnected) {
+          render();
+          // Keep focus on the result instead of dropping it to the top of the page.
+          main.querySelector('#checkin-support, #checkin-summary-title')?.focus({ preventScroll: false });
+        }
+      } else if (form.id === 'meeting-form') {
+        const meeting = readMeeting(form);
+        if (!meeting.name) throw new Error('Enter the meeting name.');
+        if (!meeting.date || meeting.date > today()) throw new Error('Choose today or an earlier date.');
+        await app.storage.saveMeeting(meeting);
+        announce(`${meeting.name} logged.`);
+        if (form.isConnected) {
+          render();
+          main.querySelector('#meeting-form [name="name"]')?.focus({ preventScroll: true });
+        }
+      } else {
+        const amend = readAmend(form);
+        if (!amend.name) throw new Error('Enter a name.');
+        await app.storage.saveAmend(amend);
+        prefillAmendName('');
+        announce('Amends list saved.');
+        location.hash = amendsRoute;
+      }
+      keepData();
+    } catch (error) {
+      if (form.isConnected) status.textContent = error?.message || 'This could not be saved.';
+    } finally {
+      submit.disabled = false;
       pending.delete(form);
     }
     return;
@@ -792,6 +1083,16 @@ main.addEventListener('change', async event => {
     renderPrayerResults(context());
     return;
   }
+  if (name === 'show-total-days') {
+    try {
+      await app.storage.update({ preferences: { showTotalDays: checked } });
+      announce(checked ? 'Total days will show on Today.' : 'Total days hidden on Today.');
+    } catch (error) {
+      target.checked = !checked;
+      announce(error?.message || 'The change could not be saved.');
+    }
+    return;
+  }
   if (name === 'journal-date') {
     if (value && value <= today()) location.hash = `#/journal/${value}`;
     return;
@@ -860,7 +1161,7 @@ async function checkDay() {
   if (app.date !== date || app.daypart !== part) {
     app.date = date;
     app.daypart = part;
-    if (['today', 'sobriety', 'settings'].includes(route()) && !dialog.open) render();
+    if (['today', 'sobriety', 'settings'].includes(route().split('/')[0]) && !dialog.open) render();
     const input = dialog.querySelector('[name="date"]');
     if (dialog.open && input) input.max = date;
   }
@@ -895,6 +1196,7 @@ document.addEventListener('visibilitychange', () => {
   // Relock after a minute in the background.
   if (app.storage?.state.lock && app.unlocked && app.hiddenAt && Date.now() - app.hiddenAt > RELOCK_AFTER) {
     app.unlocked = false;
+    app.storage.lockVault();
     if (protectedRoute(route())) {
       if (dialog.open && !dialog.dataset.busy) dialog.close();
       render({ chrome: true });
@@ -914,11 +1216,11 @@ window.addEventListener('offline', notices);
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   app.installPrompt = event;
-  if (route() === 'settings' && !dialog.open) render();
+  if (route().startsWith('settings') && !dialog.open) render();
 });
 window.addEventListener('appinstalled', () => {
   app.installPrompt = null;
-  if (route() === 'settings' && !dialog.open) render();
+  if (route().startsWith('settings') && !dialog.open) render();
   announce(`${config.name} installed.`);
   keepData();
 });
@@ -950,7 +1252,7 @@ async function startWorker() {
   } catch {
     // Shown quietly in Settings instead of as a banner on every page.
     app.offlineUnavailable = true;
-    if (route() === 'settings' && !dialog.open) render();
+    if (route().startsWith('settings') && !dialog.open) render();
   }
 }
 
@@ -974,7 +1276,7 @@ try {
   setInterval(checkDay, 15000);
   startWorker();
   app.persistence = await storagePersistence(false);
-  if (route() === 'settings' && !dialog.open) render();
+  if (route().startsWith('settings') && !dialog.open) render();
 } catch {
   clearTimeout(slowOpen);
   main.removeAttribute('aria-busy');

@@ -55,3 +55,28 @@ export function reminderCalendar(choices, { now = new Date(), url = shareURL, ui
     'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...events.flat(), 'END:VCALENDAR'];
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }
+
+const weekdayCodes = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+// A weekly meeting as a repeating calendar event, starting on the next matching day.
+export function meetingCalendar({ name, weekday, time }, { now = new Date(), url = shareURL, uid = () => crypto.randomUUID() } = {}) {
+  const title = String(name ?? '').trim();
+  if (!title || title.length > 80) throw new Error('Enter the meeting name.');
+  if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) throw new Error('Choose a day.');
+  if (!validTime(time)) throw new Error('Choose a time.');
+  const first = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (weekday - now.getDay() + 7) % 7);
+  const link = url('/meetings');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${config.organization}//${config.name} Reminders//EN`,
+    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    `UID:${uid()}@${new URL(config.deployment).host}`,
+    `DTSTAMP:${utcStamp(now)}`,
+    `DTSTART:${today(first).replaceAll('-', '')}T${time.replace(':', '')}00`,
+    'DURATION:PT1H',
+    `RRULE:FREQ=WEEKLY;BYDAY=${weekdayCodes[weekday]}`,
+    `SUMMARY:${text(title)}`,
+    `DESCRIPTION:${text(`Meeting reminder from ${config.name}. Log it afterward: ${link}`)}`,
+    `URL:${link}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT30M', `DESCRIPTION:${text(title)}`, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'];
+  return `${lines.map(fold).join('\r\n')}\r\n`;
+}

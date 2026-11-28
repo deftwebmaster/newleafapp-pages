@@ -10,6 +10,6 @@ The starting checkout contained only Git metadata. Build a standalone static app
 | 4. Settings and PWA | Backup and restore, deletion, privacy, About, installation and opt-in updates | Invalid backups, update lifecycle, offline reload and supported installation surfaces |
 | 5. Refinement | Cross-viewport and keyboard QA, release documentation | Record the tested surfaces and remaining launch checks |
 
-Use English for the initial release and label the U.S. emergency and crisis numbers explicitly. Show them first on devices in U.S. time zones. Elsewhere, lead with a link to find a local helpline and keep the U.S. numbers in a collapsed section. Use independent recovery copy with links to verified primary sources. Keep historical texts unavailable pending rights and editorial review. John should review the mission copy, recovery guidance and prayer language before publication.
+Use English for the initial release and label the U.S. emergency and crisis numbers explicitly. Show them first on devices in U.S. time zones. Elsewhere, lead with a link to find a local helpline and keep the U.S. numbers in a collapsed section. Use independent recovery copy with links to verified primary sources. Keep historical texts unavailable until their rights are cleared. Matt Livingston approves mission copy, recovery guidance and prayer language.
 
 Keep this checkout local. The eventual deployment domain is configurable.

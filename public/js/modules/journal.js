@@ -1,4 +1,4 @@
-import { formatDate, parseDate, today } from '../core/dates.js';
+import { daypart, formatDate, parseDate, today } from '../core/dates.js';
 import { limits } from '../core/storage.js';
 import { escape, heading, icon } from '../core/ui.js';
 
@@ -9,13 +9,16 @@ const prompts = [
   'What would I like to do differently tomorrow?',
 ];
 
+// Names today's entry by the time of day, like the greeting on Today.
+const todayLabel = (part = daypart()) => ({ morning: 'This morning', afternoon: 'This afternoon', evening: 'This evening', night: 'Tonight' })[part];
+
 function entryForm(entry, draft, date) {
   const writing = draft ?? entry;
   const gratitude = writing?.gratitude ?? [];
   const isToday = date === today();
   return `<form class="panel journal-form" id="journal-form" data-entry-date="${date}" novalidate>
     <div class="journal-form-head">
-      <h2>${isToday ? 'Tonight' : escape(formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' }))}</h2>
+      <h2>${isToday ? todayLabel() : escape(formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' }))}</h2>
       <label class="field journal-date"><span>Entry date</span>
         <input type="date" name="journal-date" value="${escape(date)}" max="${escape(date > today() ? date : today())}" min="0001-01-01"></label>
     </div>
@@ -30,6 +33,7 @@ function entryForm(entry, draft, date) {
     <ul class="journal-prompts" id="journal-prompts">${prompts.map(prompt => `<li>${escape(prompt)}</li>`).join('')}</ul>
     <p class="muted" data-journal-draft-status role="status">${draft ? 'Draft restored.' : ''}</p>
     <div class="actions"><button class="button" type="submit">${icon('check')} ${entry ? 'Update entry' : 'Save entry'}</button>
+      <button class="button secondary" type="button" data-action="send-gratitude">${icon('message')} Send gratitude list</button>
       <button class="button quiet" type="button" data-action="discard-journal-draft" data-id="${date}"${draft ? '' : ' hidden'}>Discard draft</button>
       ${entry ? `<button class="button quiet" type="button" data-action="delete-entry" data-id="${escape(entry.id)}">${icon('trash')} Delete</button>` : ''}</div>
   </form>`;

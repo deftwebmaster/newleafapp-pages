@@ -2,7 +2,7 @@ import { config } from '../config.js';
 import { find } from '../core/content.js';
 import { formatDate } from '../core/dates.js';
 import { canEncrypt } from '../core/backup.js';
-import { card, escape, external, heading, icon, readingSection, telHref } from '../core/ui.js';
+import { badge, card, escape, external, heading, icon, readingSection, telHref } from '../core/ui.js';
 import { toolkitItem, toolkitTitle } from './toolkit.js';
 import { lockSection } from './privacy-lock.js';
 
@@ -12,7 +12,7 @@ const labels = {
   size: { standard: 'Standard', large: 'Large', largest: 'Extra large' },
   motion: { system: 'Follow device', reduced: 'Reduce motion' },
   shortcut: { none: 'No shortcut', journal: 'Resume journal', host: 'Meeting Spark Host Mode', morning: 'Morning Reflection',
-    'step-work': 'Continue step work' },
+    'step-work': 'Continue step work', 'check-in': 'Daily check-in' },
 };
 
 export function preferenceField(key, label, value) {
@@ -32,8 +32,11 @@ export function more({ parts }) {
       ['sobriety', 'Sobriety tracker', 'Dates, calendar days and milestones.', 'leaf'],
       ['practice', 'Daily Practice', 'Guided morning and evening reflections.', 'sunrise'],
       ['journal', 'Journal', 'Gratitude lists and evening inventories, kept on this device.', 'pen'],
+      ['check-in', 'Daily check-in', 'Mood, cravings and triggers, with a 30-day view.', 'pulse'],
+      ['meetings', 'Meetings', 'Log meetings, set a home group and track 90 in 90.', 'calendar-check'],
       ['privacy', 'Privacy', 'See what the app stores on your device.', 'lock'],
       ['about', `About ${config.organization}`, `Get to know the work behind ${config.name}.`, 'people'],
+      ['about-voidhaze', `About ${config.partner.name}`, `Meet the design and development behind ${config.name}.`, 'moon'],
     ].map(([id, title, description, symbol]) => card({ href: `#/${id}`, title, description, symbol })).join('')}
     ${card({ dialogAction: 'share-qr', title: 'Share by QR code', description: 'Let someone scan to open Newleaf.', symbol: 'qr' })}</div>` };
 }
@@ -59,7 +62,7 @@ function contactSection(title, contact, label, action, intro) {
   return readingSection(title, `<p>${contact ?
     `${escape(contact.name || label)} · <a href="tel:${escape(telHref(contact.phone))}">${escape(contact.phone)}</a>` : intro}</p>
     <div class="actions"><button class="button secondary" data-action="edit-${action}">${icon('phone')} ${contact ? 'Edit contact' : 'Add contact'}</button>
-    ${contact ? `<button class="button quiet" data-action="remove-${action}">Remove</button>` : ''}</div>`);
+    ${contact ? `<button class="button quiet" data-action="remove-${action}">Remove</button>` : ''}</div>`, 3);
 }
 
 function storageNote(persistence) {
@@ -71,50 +74,77 @@ function storageNote(persistence) {
   return '';
 }
 
-export function settings({ parts, content, state, installable, offlineUnavailable, persistence, canLock, locked }) {
-  if (parts.length) return null;
+// Settings are grouped so the page opens short. A route such as #/settings/privacy opens one group.
+export const settingsGroups = Object.freeze({
+  people: { title: 'Your people', summary: 'Sponsor, backup contact and phone list', symbol: 'people' },
+  privacy: { title: 'Privacy and your data', summary: 'Passcode, encryption, backups and storage', symbol: 'lock' },
+  today: { title: 'Today and appearance', summary: 'Sobriety date, shortcut, reminders, theme and text size', symbol: 'sun' },
+  app: { title: 'About this app', summary: 'Install, favorites, privacy and version', symbol: 'leaf' },
+});
+
+function group(id, open, body) {
+  const { title, summary, symbol } = settingsGroups[id];
+  return `<details class="settings-group" id="settings-${id}"${open ? ' open' : ''}>
+    <summary>${badge(symbol)}<span class="card-copy"><h2>${escape(title)}</h2><span>${escape(summary)}</span></span>${icon('chevron', 'settings-chevron')}</summary>
+    <div class="settings-group-body">${body}</div>
+  </details>`;
+}
+
+export function settings({ parts, content, state, installable, offlineUnavailable, persistence, canLock, locked, persistent }) {
+  if (parts.length > 1 || (parts[0] && !Object.hasOwn(settingsGroups, parts[0]))) return null;
+  const opened = parts[0];
   const prefs = state.preferences;
-  return { title: 'Settings', html: `<div class="reading settings">
-    ${heading({ title: 'Settings', back: '#/more', backLabel: 'More' })}
-    ${readingSection('Sobriety date', `<p>${state.date ? escape(formatDate(state.date)) : 'You can add a date whenever you’re ready.'}</p>
-      <a class="button secondary" href="#/sobriety">Manage sobriety date ${icon('arrow')}</a>`)}
-    ${contactSection('Your sponsor', state.sponsor, 'Sponsor', 'sponsor',
+  const people = `${contactSection('Your sponsor', state.sponsor, 'Sponsor', 'sponsor',
       'Save your sponsor’s number for one-tap calls and texts from Today and I Need a Moment.')}
     ${contactSection('Backup contact', state.backupContact, 'Backup contact', 'backup-contact',
       'Optionally add a trusted person to call or text from I Need a Moment.')}
-    ${readingSection('Today', `<p>Choose a shortcut to pin on Today.</p>
-      <form id="shortcut-form">${preferenceField('shortcut', 'Pinned shortcut', prefs.shortcut)}</form>`)}
-    ${readingSection('Daily reminders', `<p>Add morning and evening reflection reminders to your calendar. Your calendar app sends the alerts, so ${escape(config.name)} doesn’t need notifications or an account.</p>
-      <button class="button secondary" type="button" data-action="reminders">${icon('calendar')} Add reminders to calendar</button>`)}
-    ${lockSection(state, { canLock, locked })}
-    ${readingSection('Appearance and reading', `<form class="preferences-grid" id="preference-form">
-      ${preferenceField('theme', 'Theme', prefs.theme)}
-      ${preferenceField('language', 'Prayer language', prefs.language)}
-      ${preferenceField('size', 'Reading text size', prefs.size)}
-      ${preferenceField('motion', 'Motion', prefs.motion)}
-      </form>`)}
-    ${readingSection(`Install ${config.name}`, `
-      ${installable ? `<p><button class="button" data-action="install">Install ${escape(config.name)}</button></p>` : ''}
-      <details><summary>iPhone or iPad</summary><p>Open this app in Safari, tap Share, then Add to Home Screen. If shown, turn on Open as Web App and tap Add.</p></details>
-      <details><summary>Android</summary><p>In Chrome, open the browser menu and choose Add to Home screen or Install app.</p></details>
-      <details><summary>Desktop</summary><p>Use the install icon in the address bar or the browser’s install menu when available. In Safari on supported Macs, choose File, then Add to Dock.</p></details>
-      <p>${offlineUnavailable ? 'This browser can’t save the app for offline use. Open it in Safari, Chrome, Edge, or Firefox to install it.' :
-        'The app downloads its offline library on your first successful online visit.'}</p>`)}
-    ${readingSection('Your data', `<p>Create a password-protected backup before switching devices or clearing browser data. Keep the file and its password to restore it later.</p>
+    ${readingSection('Phone list', `<p>Add people from meetings and your recovery community. They appear in I Need a Moment for one-tap calls and texts.</p>
+      ${state.phoneList.length ? `<ul class="plain-list phone-list">${state.phoneList.map(person => `<li>
+        <span class="card-copy"><strong>${escape(person.name)}</strong><span>${escape([person.role, person.phone].filter(Boolean).join(' · '))}</span></span>
+        <span class="actions"><button class="button quiet" type="button" data-action="edit-person" data-id="${escape(person.id)}" aria-label="Edit ${escape(person.name)}">Edit</button>
+        <button class="button quiet" type="button" data-action="remove-person" data-id="${escape(person.id)}" aria-label="Remove ${escape(person.name)}">Remove</button></span></li>`).join('')}</ul>` : ''}
+      <button class="button secondary" type="button" data-action="edit-person" ${state.phoneList.length >= 50 ? 'disabled' : ''}>${icon('people')} Add a person</button>`, 3)}`;
+  const privacyAndData = `${lockSection(state, { canLock, locked, persistent, level: 3 })}
+    ${readingSection('Backups and storage', `<p>Create a password-protected backup before switching devices or clearing browser data. Keep the file and its password to restore it later.</p>
       <p class="muted" data-last-backup>${state.lastBackup
-        ? `Last backup export started ${escape(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(state.lastBackup))}.`
-        : 'No backup exports recorded on this device.'}</p>
+        ? `Last backup saved ${escape(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(state.lastBackup))}.`
+        : 'No backups recorded on this device.'}</p>
       ${storageNote(persistence)}
       ${canEncrypt ? '' : '<p>Open Newleaf over HTTPS to create or restore encrypted backups.</p>'}
       <div class="actions"><button class="button secondary" data-action="export" ${canEncrypt ? '' : 'disabled'}>Create backup</button>
       <button class="button secondary" data-action="choose-import">Restore backup</button>
       <button class="button danger" data-action="clear-data">Clear personal data</button></div>
-      <input type="file" id="import-file" accept=".json,application/json" hidden>`)}
+      <input type="file" id="import-file" accept=".json,application/json" hidden aria-label="Backup file">`, 3)}`;
+  const todayAndLook = `${readingSection('Sobriety date', `<p>${state.date ? escape(formatDate(state.date)) : 'You can add a date whenever you’re ready.'}</p>
+      <a class="button secondary" href="#/sobriety">Manage sobriety date ${icon('arrow')}</a>`, 3)}
+    ${readingSection('Pinned shortcut', `<form id="shortcut-form">${preferenceField('shortcut', 'Shortcut on Today', prefs.shortcut)}</form>`, 3)}
+    ${readingSection('Daily reminders', `<p>Add morning and evening reflection reminders to your calendar. Your calendar app sends the alerts, so ${escape(config.name)} doesn’t need notifications or an account.</p>
+      <button class="button secondary" type="button" data-action="reminders">${icon('calendar')} Add reminders to calendar</button>`, 3)}
+    ${readingSection('Appearance and reading', `<form class="preferences-grid" id="preference-form">
+      ${preferenceField('theme', 'Theme', prefs.theme)}
+      ${preferenceField('language', 'Prayer language', prefs.language)}
+      ${preferenceField('size', 'Reading text size', prefs.size)}
+      ${preferenceField('motion', 'Motion', prefs.motion)}
+      </form>`, 3)}`;
+  const app = `${readingSection(`Install ${config.name}`, `
+      ${installable ? `<p><button class="button" data-action="install">Install ${escape(config.name)}</button></p>` : ''}
+      <details><summary>iPhone or iPad</summary><p>Open this app in Safari, tap Share, then Add to Home Screen. If shown, turn on Open as Web App and tap Add.</p></details>
+      <details><summary>Android</summary><p>In Chrome, open the browser menu and choose Add to Home screen or Install app.</p></details>
+      <details><summary>Desktop</summary><p>Use the install icon in the address bar or the browser’s install menu when available. In Safari on supported Macs, choose File, then Add to Dock.</p></details>
+      <p>${offlineUnavailable ? 'This browser can’t save the app for offline use. Open it in Safari, Chrome, Edge, or Firefox to install it.' :
+        'The app downloads its offline library on your first successful online visit.'}</p>`, 3)}
     ${readingSection('App information', `<div class="actions">
       <a class="button secondary" href="#/favorites">${icon('heart')} Favorites</a>
       <a class="button secondary" href="#/privacy">${icon('lock')} Privacy</a>
-      <a class="button secondary" href="#/about">About ${escape(config.organization)}</a></div>
-      <p class="muted">App version ${escape(config.version)} · Content version ${escape(content.version)}</p>`)}
+      <a class="button secondary" href="#/about">About ${escape(config.organization)}</a>
+      <a class="button secondary" href="#/about-voidhaze">About ${escape(config.partner.name)}</a></div>
+      <p class="muted">App version ${escape(config.version)} · Content version ${escape(content.version)}</p>`, 3)}`;
+  return { title: 'Settings', html: `<div class="reading settings">
+    ${heading({ title: 'Settings', back: '#/more', backLabel: 'More' })}
+    ${group('people', opened === 'people', people)}
+    ${group('privacy', opened === 'privacy', privacyAndData)}
+    ${group('today', opened === 'today', todayAndLook)}
+    ${group('app', opened === 'app', app)}
     </div>` };
 }
 
@@ -122,9 +152,29 @@ export function privacy({ parts }) {
   if (parts.length) return null;
   return { title: 'Privacy', html: `<article class="reading">
     ${heading({ title: 'Privacy', intro: 'Your recovery information stays in this browser.', back: '#/more', backLabel: 'More' })}
-    ${readingSection('What the app stores', '<p>The app saves your optional sobriety date, recovery contacts, journal entries and drafts, Step Four inventory, favorites, and preferences on your device. It uses your theme preference to set the appearance as the app opens. It downloads app files and recovery readings for offline use.</p><p>There are no accounts, ads, or analytics. The app does not save which difficult moments you open. Your browser can still retain recently visited addresses.</p>')}
-    ${readingSection('Who can see it', '<p>Someone with access to this browser profile can read its stored data. New exports are encrypted with the password you choose. Older backup files are readable by anyone who has a copy. The static host receives normal requests for app files without your sobriety date or personal recovery information.</p>')}
-    ${readingSection('Your choices', '<p>Export, import, or erase your personal data from <a href="#/settings">Settings</a>. Clearing browser storage or removing the app can erase local data. External sites, calls, and sharing services follow their own privacy practices. Shared links point to public resources.</p>')}
+    ${readingSection('What the app stores', '<p>The app saves your optional sobriety date and earlier sober time, recovery contacts and phone list, journal entries and drafts, daily check-ins, meeting log, Step Four inventory, amends list, favorites, and preferences on your device. It uses your theme preference to set the appearance as the app opens. It downloads app files and recovery readings for offline use.</p><p>There are no accounts, ads, or analytics. The app does not save which difficult moments you open. Your browser can still retain recently visited addresses.</p>')}
+    ${readingSection('Who can see it', '<p>Someone with access to this browser profile can read its stored data. An optional passcode hides your journal, check-ins, Step Four inventory and amends list, and can also encrypt them on this device. New exports are encrypted with the password you choose. Older backup files are readable by anyone who has a copy. The static host receives normal requests for app files without your sobriety date or personal recovery information.</p>')}
+    ${readingSection('Your choices', '<p>Export, import, or erase your personal data from <a href="#/settings/privacy">Settings</a>. Clearing browser storage or removing the app can erase local data. External sites, calls, and sharing services follow their own privacy practices. Shared links point to public resources.</p>')}
+    </article>` };
+}
+
+export function aboutPartner({ parts }) {
+  if (parts.length) return null;
+  const { partner } = config;
+  return { title: `About ${partner.name}`, html: `<article class="reading">
+    ${heading({ title: `About ${partner.name}`, intro: `The design and development behind ${config.name}.`, back: '#/more', backLabel: 'More' })}
+    <section class="reading-section about-mission">
+      <img class="organization-seal partner-seal" src="${escape(partner.logo)}" width="640" height="640"
+        alt="${escape(partner.name)} crest: a purple full moon over mountains and misty pines, a hooded figure resting on a rock, and the ${escape(partner.name)} wordmark over a glowing triangle.">
+      <div class="about-mission-copy">
+        <h2>${escape(partner.name)}</h2>
+        <p>${escape(partner.name)} is the creative work of ${escape(partner.person)}. ${escape(config.name)} is a partnership between ${escape(partner.name)} and ${escape(config.organization)}. ${escape(partner.person)} leads the app’s design and development.</p>
+        ${external(partner.site, `Visit ${partner.name}`)}
+      </div>
+    </section>
+    ${readingSection('How Newleaf is built', `<p>${escape(config.name)} keeps your recovery information on your device. There are no accounts, ads or analytics, and it works offline once it has loaded.</p>
+      <p>Your journal, check-ins and inventory can be locked with a passcode and encrypted, and backups are encrypted with a password you choose.</p>
+      <p><a href="#/about">About ${escape(config.organization)}</a> · <a href="#/privacy">Privacy</a></p>`)}
     </article>` };
 }
 

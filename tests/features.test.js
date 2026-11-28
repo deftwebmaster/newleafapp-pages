@@ -15,10 +15,13 @@ test('a passcode lock accepts only its passcode', async () => {
 });
 
 test('journal and Step Four routes are protected', () => {
-  for (const route of ['journal', 'journal/2025-01-01', 'toolkit/steps/step-4/inventory', 'toolkit/steps/step-4/inventory/review']) {
+  for (const route of ['journal', 'journal/2025-01-01', 'toolkit/steps/step-4/inventory', 'toolkit/steps/step-4/inventory/review',
+    'check-in', 'check-in/2025-01-01', 'toolkit/steps/step-8/amends', 'toolkit/steps/step-8/amends/new']) {
     assert.equal(protectedRoute(route), true, route);
   }
-  for (const route of ['today', 'toolkit/steps/step-4', 'journaling', 'prayers']) assert.equal(protectedRoute(route), false, route);
+  for (const route of ['today', 'toolkit/steps/step-4', 'toolkit/steps/step-8', 'journaling', 'prayers', 'meetings', 'check-ins']) {
+    assert.equal(protectedRoute(route), false, route);
+  }
 });
 
 test('the reminder calendar has a daily event per choice', () => {
@@ -35,9 +38,10 @@ test('the reminder calendar has a daily event per choice', () => {
 
 test('the backup reminder appears only when writing is unprotected', () => {
   const now = Date.UTC(2026, 10, 27);
-  const base = { journal: [], journalDrafts: [], inventory: [], inventoryDrafts: [], lastBackup: null, backupSnooze: null };
+  const base = { sealedCount: 0, meetings: [], lastBackup: null, backupSnooze: null };
   assert.equal(backupDue(base, now), false);
-  const writing = { ...base, journal: [{ id: '2026-11-01' }] };
+  assert.equal(backupDue({ ...base, meetings: [{ id: 'x' }] }, now), true);
+  const writing = { ...base, sealedCount: 3 };
   assert.equal(backupDue(writing, now), true);
   assert.equal(backupDue({ ...writing, lastBackup: now - 5 * 86_400_000 }, now), false);
   assert.equal(backupDue({ ...writing, lastBackup: now - 40 * 86_400_000 }, now), true);

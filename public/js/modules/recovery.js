@@ -1,6 +1,7 @@
 import { find } from '../core/content.js';
-import { backupContactActions, badge, card, escape, external, favoriteButton, heading, icon, list, paragraphs, readingSection, shareButton, sponsorActions } from '../core/ui.js';
+import { backupContactActions, phoneListActions, badge, card, escape, external, favoriteButton, heading, icon, list, paragraphs, readingSection, shareButton, sponsorActions } from '../core/ui.js';
 import { breathePage, breathePanel, mountBreathe } from './breathe.js';
+import { haltSection, mountHalt, urgeSurfPage } from './urge-surf.js';
 
 export function prayerLinks(ids, content) {
   return `<div class="card-grid">${ids.map(id => find(content.prayers, id)).filter(Boolean).map(prayer =>
@@ -59,26 +60,35 @@ function crisisHelp(content) {
     </section>`;
 }
 
-function momentContacts({ sponsor, backupContact }) {
+function momentContacts({ sponsor, backupContact, phoneList }) {
   return `${sponsor || !backupContact ? `<div class="actions">${sponsorActions(sponsor)}</div>` : ''}
     ${backupContact ? `<div class="backup-contact-actions"><p class="muted">Backup contact</p>
-      <div class="actions">${backupContactActions(backupContact)}</div></div>` : ''}`;
+      <div class="actions">${backupContactActions(backupContact)}</div></div>` : ''}
+    ${phoneList?.length ? `<div class="backup-contact-actions"><p class="muted">Your phone list</p>${phoneListActions(phoneList, { limit: 3 })}</div>` :
+      `<p class="muted"><a href="#/settings/people">Add people to your phone list</a> so more help is one tap away.</p>`}`;
 }
 
 export function moments({ content, parts, state }) {
   if (parts.length === 1 && parts[0] === 'breathe') return { ...breathePage(), mount: mountBreathe };
+  if (parts.length === 1 && parts[0] === 'urge-surf') return urgeSurfPage();
   if (!parts.length) {
-    return { title: 'I Need a Moment', mount: mountBreathe, html: `<div class="moment-layout">
+    const mount = root => { mountBreathe(root); mountHalt(root); };
+    return { title: 'I Need a Moment', mount, html: `<div class="moment-layout">
       ${heading({ title: 'What’s happening right now?', intro: 'Choose what fits this moment. You can start with one small action.',
         kicker: 'I Need a Moment', back: '#/today', backLabel: 'Today' })}
-      <div class="moment-first">
+      <div class="moment-first${state.sponsor || state.backupContact || state.phoneList.length ? ' has-contacts' : ''}">
         ${breathePanel({ compact: true })}
         <section class="sponsor-panel" aria-labelledby="sponsor-title">
-          <h2 id="sponsor-title">${state.sponsor || state.backupContact ? 'Reach out now' : 'Keep your sponsor close'}</h2>
-          <p>${state.sponsor || state.backupContact ? 'A short call can change the direction of a day.' : 'Save a number once, then call or text in one tap. It stays on this device.'}</p>
+          <h2 id="sponsor-title">${state.sponsor || state.backupContact || state.phoneList.length ? 'Reach out now' : 'Keep your sponsor close'}</h2>
+          <p>${state.sponsor || state.backupContact || state.phoneList.length ? 'A short call can change the direction of a day.' : 'Save a number once, then call or text in one tap. It stays on this device.'}</p>
           ${momentContacts(state)}
         </section>
       </div>
+      <div class="card-grid moment-tools">
+        ${card({ href: '#/moment/urge-surf', title: 'Ride out a craving', description: 'A guided timer for letting a craving rise and pass.', symbol: 'wind', tone: 'amber' })}
+        ${card({ href: '#/check-in', title: 'Daily check-in', description: 'Note your mood, cravings and what set them off.', symbol: 'pulse', tone: 'sage' })}
+      </div>
+      ${haltSection()}
       <h2 class="moment-choose">Or choose what fits</h2>
       <div class="card-grid moment-grid">${content.situations.map(item => card({
         href: `#/moment/${item.id}`, title: item.title, symbol: item.icon, tone: item.tone,
@@ -93,6 +103,7 @@ export function moments({ content, parts, state }) {
     ${urgentHelp}
     ${readingSection('What you can do now', list(item.actions, true))}
     ${readingSection('Reach out', `${paragraphs([item.connection])}${momentContacts(state)}`)}
+    ${item.id === 'urge' ? card({ href: '#/moment/urge-surf', title: 'Ride out this craving', description: 'A guided timer that helps you let it rise and pass.', symbol: 'wind', tone: 'amber' }) : ''}
     ${card({ href: '#/moment/breathe', title: 'Breathe first', description: 'A minute of slow breathing before the next step.', symbol: 'wind', tone: 'lavender' })}
     ${readingSection('A principle to come back to', paragraphs([item.principle]))}
     ${readingSection('Prayers for this moment', prayerLinks(item.prayers, content))}

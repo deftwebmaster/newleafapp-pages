@@ -1,18 +1,23 @@
 import { parseDate, shiftDate, today } from './dates.js';
+import { openRecord, sealRecord } from './vault.js';
 
-const SCHEMA = 4;
+const SCHEMA = 5;
 const PROFILE_STORES = ['profile', 'preferences', 'favorites'];
-const DATA_STORES = ['journal', 'journalDrafts', 'inventory', 'inventoryDrafts'];
+const DATA_STORES = ['journal', 'journalDrafts', 'inventory', 'inventoryDrafts', 'amends', 'meetings', 'checkins'];
+// Stores that hold private writing. They're hidden by the passcode lock and sealed when encryption is on.
+export const SEALED_STORES = Object.freeze(['journal', 'journalDrafts', 'inventory', 'inventoryDrafts', 'amends', 'checkins']);
 const STORE_NAMES = [...PROFILE_STORES, ...DATA_STORES];
-const CONTACT_KEYS = { sponsor: 'sponsor', backupContact: 'backup-contact' };
 const OPEN_TIMEOUT = 10_000;
 const CHANNEL = 'newleaf-storage';
 export const backupSections = Object.freeze({
-  profile: 'Sobriety date, contacts, preferences and favorites',
+  profile: 'Sobriety date and history, contacts, meeting setup, preferences and favorites',
   journal: 'Saved journal entries',
   journalDrafts: 'Journal drafts',
   inventory: 'Step Four inventory',
   inventoryDrafts: 'Step Four drafts',
+  amends: 'Step Eight amends list',
+  meetings: 'Meeting log',
+  checkins: 'Daily check-ins',
 });
 const JOURNAL_STORES = ['journal', 'journalDrafts'];
 const INVENTORY_STORES = ['inventory', 'inventoryDrafts'];
@@ -20,64 +25,117 @@ export const newInventoryDraftId = worksheet => `new-${worksheet}`;
 export const shareMinutes = Object.freeze([1, 2, 3, 4, 5]);
 export const maxHostPresets = 20;
 export const limits = Object.freeze({ name: 60, phone: 24, gratitude: 280, reflection: 4000, entries: 40000,
-  inventoryAnswer: 4000 });
+  inventoryAnswer: 4000, role: 40, phoneList: 50, history: 100, meetingName: 80, meetingNote: 280, amendName: 80,
+  amendText: 2000, checkinNote: 500 });
 export const defaults = Object.freeze({
   theme: 'system', language: 'original', size: 'standard', motion: 'system', shortcut: 'none', onboarding: false,
-  hideJournalPreviews: false, hostPresets: Object.freeze([]), stepBookmark: null,
+  hideJournalPreviews: false, hostPresets: Object.freeze([]), stepBookmark: null, showTotalDays: false,
 });
 export const choices = Object.freeze({
   theme: ['system', 'light', 'dark'],
   language: ['original', 'modern'],
   size: ['standard', 'large', 'largest'],
   motion: ['system', 'reduced'],
-  shortcut: ['none', 'journal', 'host', 'morning', 'step-work'],
+  shortcut: ['none', 'journal', 'host', 'morning', 'step-work', 'check-in'],
 });
+export const amendStatuses = Object.freeze(['not-ready', 'willing', 'made']);
+export const checkinTriggers = Object.freeze(['hungry', 'angry', 'lonely', 'tired', 'stressed', 'bored', 'people-places', 'celebrating', 'pain']);
 
-const empty = () => ({ date: null, preferences: { ...defaults }, favorites: [], sponsor: null, backupContact: null, journal: [],
-  journalDrafts: [], inventory: [], inventoryDrafts: [], lastBackup: null, backupSnooze: null, lock: null });
+const empty = () => ({ date: null, preferences: { ...defaults }, favorites: [], sponsor: null, backupContact: null,
+  history: [], phoneList: [], homeGroup: null, meetingGoal: null,
+  journal: [], journalDrafts: [], inventory: [], inventoryDrafts: [], amends: [], meetings: [], checkins: [],
+  lastBackup: null, backupSnooze: null, lock: null, vault: null, vaultLocked: false, sealedCount: 0 });
 // Saved and restored records may be dated up to two days ahead. Time zones differ by up to 26 hours,
 // so a backup made after midnight in one place can be restored where it is still the previous day.
 export const latestRecordDate = () => shiftDate(today(), 2);
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const validDate = date => date === null || (Boolean(parseDate(date)) && date <= latestRecordDate());
+const text = (value, max, { required = false } = {}) => typeof value === 'string' && value.length <= max && (!required || value.trim().length > 0);
+const recordDate = value => Boolean(parseDate(value)) && value <= latestRecordDate();
+const validDate = date => date === null || recordDate(date);
 const validUserDate = date => date === null || (Boolean(parseDate(date)) && date <= today());
 const validTimestamp = value => Number.isFinite(value) && Math.abs(value) <= 8.64e15;
-const base64 = value => typeof value === 'string' && value.length <= 128 && /^[A-Za-z0-9+/]+=*$/.test(value);
+const base64 = (value, max = 128) => typeof value === 'string' && value.length <= max && /^[A-Za-z0-9+/]+=*$/.test(value);
 const validLock = value => isRecord(value) && base64(value.salt) && base64(value.hash) &&
   Number.isInteger(value.iterations) && value.iterations >= 100_000 && value.iterations <= 5_000_000;
+const validVault = value => isRecord(value) && base64(value.salt) && base64(value.iv) && base64(value.wrapped) &&
+  Number.isInteger(value.iterations) && value.iterations >= 100_000 && value.iterations <= 5_000_000;
 const slug = value => typeof value === 'string' && /^[a-z0-9-]{1,80}$/.test(value);
+const uuid = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
 const validHostPreset = value => isRecord(value) && typeof value.name === 'string' && value.name === value.name.trim() &&
   value.name.length > 0 && value.name.length <= 40 && shareMinutes.includes(value.length) &&
   typeof value.sound === 'boolean' && slug(value.category) && slug(value.style);
 export const validStepBookmark = value => typeof value === 'string' &&
-  /^toolkit\/(?:steps\/step-(?:[1-9]|1[0-2])|steps\/step-4\/inventory\/[a-z0-9-]+|(?:worksheets|printables)\/[a-z0-9-]+)$/.test(value);
+  /^toolkit\/(?:steps\/step-(?:[1-9]|1[0-2])|steps\/step-4\/inventory\/[a-z0-9-]+|steps\/step-8\/amends|(?:worksheets|printables)\/[a-z0-9-]+)$/.test(value);
 function validSetting(key, value) {
-  if (key === 'onboarding' || key === 'hideJournalPreviews') return typeof value === 'boolean';
+  if (['onboarding', 'hideJournalPreviews', 'showTotalDays'].includes(key)) return typeof value === 'boolean';
   if (key === 'stepBookmark') return value === null || validStepBookmark(value);
   if (key === 'hostPresets') return Array.isArray(value) && value.length <= maxHostPresets && value.every(validHostPreset) &&
     new Set(value.map(preset => preset.name.toLowerCase())).size === value.length;
   return choices[key]?.includes(value);
 }
 const validPhone = value => typeof value === 'string' && value.length <= limits.phone && /^\+?[\d\s().-]{3,}$/.test(value) && /\d{3}/.test(value.replace(/\D/g, ''));
-const validContact = value => value === null || (isRecord(value) && typeof value.name === 'string' &&
-  value.name.length <= limits.name && validPhone(value.phone));
-const validEntry = value => isRecord(value) && Boolean(parseDate(value.id)) && value.id <= latestRecordDate() &&
+const validContact = value => value === null || (isRecord(value) && text(value.name, limits.name) && validPhone(value.phone));
+const validPeriod = value => isRecord(value) && Boolean(parseDate(value.start)) && Boolean(parseDate(value.end)) &&
+  value.start <= value.end && value.end <= latestRecordDate();
+const validPerson = value => isRecord(value) && uuid(value.id) && text(value.name, limits.name, { required: true }) &&
+  validPhone(value.phone) && text(value.role ?? '', limits.role);
+const validGoal = value => value === null || (isRecord(value) && recordDate(value.start));
+
+// Profile values kept as individual records in the profile store.
+const PROFILE_KEYS = Object.freeze({
+  date: { id: 'sobriety', valid: validDate, clean: value => value },
+  sponsor: { id: 'sponsor', valid: validContact, clean: value => value && { name: value.name, phone: value.phone } },
+  backupContact: { id: 'backup-contact', valid: validContact, clean: value => value && { name: value.name, phone: value.phone } },
+  history: { id: 'sobriety-history', fallback: [],
+    valid: value => Array.isArray(value) && value.length <= limits.history && value.every(validPeriod),
+    clean: value => value.map(({ start, end }) => ({ start, end })).sort((a, b) => b.start.localeCompare(a.start)) },
+  phoneList: { id: 'phone-list', fallback: [],
+    valid: value => Array.isArray(value) && value.length <= limits.phoneList && value.every(validPerson) &&
+      new Set(value.map(person => person.id)).size === value.length,
+    clean: value => value.map(({ id, name, phone, role = '' }) => ({ id, name, phone, role })) },
+  homeGroup: { id: 'home-group', valid: value => value === null || text(value, limits.meetingName, { required: true }), clean: value => value },
+  meetingGoal: { id: 'meeting-goal', valid: validGoal, clean: value => value && { start: value.start } },
+});
+const userProfileCheck = { date: validUserDate };
+
+// Data record types: validation, a clean copy for storage, and display order.
+const byNewestId = (a, b) => b.id.localeCompare(a.id);
+const byUpdated = (a, b) => b.updated - a.updated || a.id.localeCompare(b.id);
+const validEntry = value => isRecord(value) && recordDate(value.id) &&
   Array.isArray(value.gratitude) && value.gratitude.length <= 3 &&
-  value.gratitude.every(item => typeof item === 'string' && item.length <= limits.gratitude) &&
-  typeof value.reflection === 'string' && value.reflection.length <= limits.reflection;
+  value.gratitude.every(item => text(item, limits.gratitude)) && text(value.reflection, limits.reflection);
 const entryRecord = ({ id, gratitude, reflection }) => ({ id, gratitude: [...gratitude], reflection });
-const byNewest = (a, b) => b.id.localeCompare(a.id);
-const inventoryId = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
 const validInventoryData = value => isRecord(value) && slug(value.worksheet) &&
   Boolean(parseDate(value.date)) && Number.isFinite(value.updated) && Array.isArray(value.answers) &&
-  value.answers.length <= 20 && value.answers.every(answer => typeof answer === 'string' && answer.length <= limits.inventoryAnswer);
-const validInventoryEntry = value => validInventoryData(value) && inventoryId(value.id);
-const validInventoryDraft = value => validInventoryData(value) &&
-  (inventoryId(value.id) || value.id === newInventoryDraftId(value.worksheet)) &&
-  Number.isInteger(value.prompt) && value.prompt >= 0 && value.prompt < value.answers.length;
+  value.answers.length <= 20 && value.answers.every(answer => text(answer, limits.inventoryAnswer));
 const inventoryRecord = ({ id, worksheet, date, updated, answers }) => ({ id, worksheet, date, updated, answers: [...answers] });
-const inventoryDraftRecord = value => ({ ...inventoryRecord(value), prompt: value.prompt });
-const inventoryNewest = (a, b) => b.updated - a.updated || a.id.localeCompare(b.id);
+const RECORDS = {
+  journal: { valid: validEntry, clean: entryRecord, order: byNewestId },
+  journalDrafts: { valid: validEntry, clean: entryRecord, order: byNewestId },
+  inventory: { valid: value => validInventoryData(value) && uuid(value.id), clean: inventoryRecord, order: byUpdated },
+  inventoryDrafts: {
+    valid: value => validInventoryData(value) && (uuid(value.id) || value.id === newInventoryDraftId(value.worksheet)) &&
+      Number.isInteger(value.prompt) && value.prompt >= 0 && value.prompt < value.answers.length,
+    clean: value => ({ ...inventoryRecord(value), prompt: value.prompt }), order: byUpdated },
+  amends: {
+    valid: value => isRecord(value) && uuid(value.id) && text(value.name, limits.amendName, { required: true }) &&
+      text(value.harm, limits.amendText) && text(value.amend, limits.amendText) && amendStatuses.includes(value.status) &&
+      Boolean(parseDate(value.date)) && validTimestamp(value.updated),
+    clean: ({ id, name, harm, amend, status, date, updated }) => ({ id, name, harm, amend, status, date, updated }),
+    order: (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id) },
+  meetings: {
+    valid: value => isRecord(value) && uuid(value.id) && recordDate(value.date) &&
+      text(value.name, limits.meetingName, { required: true }) && text(value.note, limits.meetingNote),
+    clean: ({ id, date, name, note }) => ({ id, date, name, note }),
+    order: (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id) },
+  checkins: {
+    valid: value => isRecord(value) && recordDate(value.id) && Number.isInteger(value.mood) && value.mood >= 1 && value.mood <= 5 &&
+      Number.isInteger(value.craving) && value.craving >= 0 && value.craving <= 10 && Array.isArray(value.triggers) &&
+      value.triggers.every(item => checkinTriggers.includes(item)) && new Set(value.triggers).size === value.triggers.length &&
+      text(value.note, limits.checkinNote) && validTimestamp(value.updated),
+    clean: ({ id, mood, craving, triggers, note, updated }) => ({ id, mood, craving, triggers: [...triggers], note, updated }),
+    order: byNewestId },
+};
 const validFavorite = value => typeof value === 'string' && /^(?:(?:prayers|practice)\/[a-z0-9-]+|toolkit\/[a-z0-9-]+\/[a-z0-9-]+|meeting-spark\/topic\/[a-z0-9-]+)$/.test(value);
 
 function validateProfile(value, legacy = false) {
@@ -91,24 +149,32 @@ function validateProfile(value, legacy = false) {
   }
   const profile = { date: value.date, preferences: { ...defaults, ...value.preferences },
     favorites: [...new Set(value.favorites)] };
-  for (const key of legacy ? ['sponsor'] : Object.keys(CONTACT_KEYS)) {
-    const contact = legacy ? value[key] ?? null : value[key];
+  if (legacy) {
+    const contact = value.sponsor ?? null;
     if (!validContact(contact)) throw new Error('The backup contains an invalid contact.');
-    profile[key] = contact && { name: contact.name, phone: contact.phone };
+    profile.sponsor = PROFILE_KEYS.sponsor.clean(contact);
+    return profile;
+  }
+  for (const key of ['sponsor', 'backupContact']) {
+    if (!validContact(value[key])) throw new Error('The backup contains an invalid contact.');
+    profile[key] = PROFILE_KEYS[key].clean(value[key]);
+  }
+  // Backups from Newleaf 1.8 and earlier don't have these. A restore keeps this device's values for them.
+  for (const key of ['history', 'phoneList', 'homeGroup', 'meetingGoal']) {
+    if (!Object.hasOwn(value, key)) continue;
+    if (!PROFILE_KEYS[key].valid(value[key])) throw new Error('The backup contains invalid profile data.');
+    profile[key] = PROFILE_KEYS[key].clean(value[key]);
   }
   return profile;
 }
 
 function validateRecords(key, records) {
-  const inventory = INVENTORY_STORES.includes(key);
-  const validate = key === 'inventoryDrafts' ? validInventoryDraft : inventory ? validInventoryEntry : validEntry;
-  const normalize = key === 'inventoryDrafts' ? inventoryDraftRecord : inventory ? inventoryRecord : entryRecord;
-  if (!Array.isArray(records) || records.length > limits.entries ||
-    !records.every(validate) ||
+  const kind = RECORDS[key];
+  if (!Array.isArray(records) || records.length > limits.entries || !records.every(kind.valid) ||
     new Set(records.map(entry => entry.id)).size !== records.length) {
     throw new Error(`The backup contains invalid data for ${backupSections[key].toLowerCase()}.`);
   }
-  return records.map(normalize).sort(inventory ? inventoryNewest : byNewest);
+  return records.map(kind.clean).sort(kind.order);
 }
 
 export function parseLegacyBackup(value) {
@@ -119,9 +185,9 @@ export function parseLegacyBackup(value) {
 }
 
 export function makeBackupSections(state, keys) {
-  const { date, preferences, favorites, sponsor, backupContact } = state;
+  const { date, preferences, favorites, sponsor, backupContact, history, phoneList, homeGroup, meetingGoal } = state;
   return Object.fromEntries(keys.map(key => [key, key === 'profile'
-    ? { date, preferences, favorites, sponsor, backupContact } : state[key]]));
+    ? { date, preferences, favorites, sponsor, backupContact, history, phoneList, homeGroup, meetingGoal } : state[key]]));
 }
 
 export function parseBackupSections(value) {
@@ -160,15 +226,12 @@ function connect() {
     };
     const timeout = setTimeout(() => fail('timeout', 'Storage did not open in time.'), OPEN_TIMEOUT);
     request.onupgradeneeded = ({ oldVersion }) => {
-      if (oldVersion < 1) {
-        for (const store of ['profile', 'preferences', 'favorites', 'metadata']) request.result.createObjectStore(store, { keyPath: 'id' });
-      }
-      if (oldVersion < 2) request.result.createObjectStore('journal', { keyPath: 'id' });
-      if (oldVersion < 3) {
-        request.result.createObjectStore('journalDrafts', { keyPath: 'id' });
-        request.result.createObjectStore('inventory', { keyPath: 'id' });
-      }
-      if (oldVersion < 4) request.result.createObjectStore('inventoryDrafts', { keyPath: 'id' });
+      const create = name => request.result.createObjectStore(name, { keyPath: 'id' });
+      if (oldVersion < 1) ['profile', 'preferences', 'favorites', 'metadata'].forEach(create);
+      if (oldVersion < 2) create('journal');
+      if (oldVersion < 3) ['journalDrafts', 'inventory'].forEach(create);
+      if (oldVersion < 4) create('inventoryDrafts');
+      if (oldVersion < 5) ['amends', 'meetings', 'checkins'].forEach(create);
       request.transaction.objectStore('metadata').put({ id: 'schema', value: SCHEMA });
     };
     request.onsuccess = () => {
@@ -187,28 +250,43 @@ function connect() {
   });
 }
 
-async function load(database) {
+// Reads every store. Sealed records are opened with the key, or left out while encryption is locked.
+async function load(database, key) {
   const transaction = database.transaction(STORE_NAMES, 'readonly');
-  const [profile, preferences, favorites, journal, journalDrafts, inventory, inventoryDrafts] = await Promise.all(STORE_NAMES.map(name =>
-    requestResult(transaction.objectStore(name).getAll())));
-  const record = id => profile.find(item => item.id === id)?.value;
-  const contacts = Object.entries(CONTACT_KEYS).map(([key, id]) => {
-    const value = record(id);
-    return [key, validContact(value) ? value : null];
-  });
+  const results = await Promise.all(STORE_NAMES.map(name => requestResult(transaction.objectStore(name).getAll())));
+  const stores = Object.fromEntries(STORE_NAMES.map((name, index) => [name, results[index]]));
+  const record = id => stores.profile.find(item => item.id === id)?.value;
+  const vault = validVault(record('vault')) ? { ...record('vault') } : null;
+  const vaultLocked = Boolean(vault) && !key;
+  let sealedCount = 0;
+  const data = {};
+  for (const name of DATA_STORES) {
+    const kind = RECORDS[name];
+    const opened = await Promise.all(stores[name].map(async item => {
+      if (!item?.sealed) return item;
+      sealedCount += 1;
+      if (!key) return null;
+      try { return await openRecord(key, name, item); } catch { return null; }
+    }));
+    data[name] = opened.filter(item => item && kind.valid(item)).map(kind.clean).sort(kind.order);
+  }
+  const profile = Object.fromEntries(Object.entries(PROFILE_KEYS).map(([name, spec]) => {
+    const value = record(spec.id);
+    return [name, value !== undefined && spec.valid(value) ? spec.clean(value) : spec.fallback ?? null];
+  }));
   return {
-    date: record('sobriety') ?? null,
-    ...Object.fromEntries(contacts),
-    journal: journal.filter(validEntry).map(entryRecord).sort(byNewest),
-    journalDrafts: journalDrafts.filter(validEntry).map(entryRecord).sort(byNewest),
-    inventory: inventory.filter(validInventoryEntry).map(inventoryRecord).sort(inventoryNewest),
-    inventoryDrafts: inventoryDrafts.filter(validInventoryDraft).map(inventoryDraftRecord).sort(inventoryNewest),
+    ...profile,
+    ...data,
     lastBackup: validTimestamp(record('last-backup')) ? record('last-backup') : null,
     backupSnooze: validTimestamp(record('backup-reminder')) ? record('backup-reminder') : null,
     lock: validLock(record('app-lock')) ? { ...record('app-lock') } : null,
-    preferences: { ...defaults, ...Object.fromEntries(preferences.filter(item =>
+    vault,
+    vaultLocked,
+    // Lets Today know there's private writing even while it can't be read.
+    sealedCount: vaultLocked ? sealedCount : SEALED_STORES.reduce((count, name) => count + data[name].length, 0),
+    preferences: { ...defaults, ...Object.fromEntries(stores.preferences.filter(item =>
       Object.hasOwn(defaults, item.id) && validSetting(item.id, item.value)).map(item => [item.id, item.value])) },
-    favorites: favorites.map(item => item.id).filter(validFavorite),
+    favorites: stores.favorites.map(item => item.id).filter(validFavorite),
   };
 }
 
@@ -240,6 +318,7 @@ export async function openStorage({ onClose } = {}) {
   let failure = null;
   let closed = false;
   let externalChange = null;
+  let key = null;
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(CHANNEL) : null;
   // Without a channel, other tabs' changes can only be found by rereading on focus.
   let stale = !channel;
@@ -255,7 +334,7 @@ export async function openStorage({ onClose } = {}) {
     database.onversionchange = close;
     // The browser closed the connection, for example when site data was cleared.
     database.onclose = close;
-    state = await load(database);
+    state = await load(database, key);
   } catch (error) {
     failure = error?.reason === 'blocked' ? 'blocked' : 'unavailable';
     database?.close();
@@ -271,7 +350,7 @@ export async function openStorage({ onClose } = {}) {
       updateLocal();
       return;
     }
-    if (closed) throw new Error(`Newleaf was updated or closed in another tab. Reload this page to keep saving.`);
+    if (closed) throw new Error('Newleaf was updated or closed in another tab. Reload this page to keep saving.');
     const transaction = database.transaction(stores, 'readwrite');
     const done = completed(transaction);
     try {
@@ -283,174 +362,222 @@ export async function openStorage({ onClose } = {}) {
     }
     await done;
     channel?.postMessage({ stores });
-    // Most changes update the visible state directly. A full restore rereads everything it replaced.
+    // Most changes update the visible state directly. Restores and encryption changes reread everything.
     if (!reload) { updateLocal(); return; }
-    try { state = await load(database); }
+    try { state = await load(database, key); }
     catch {
       // The transaction committed. Keep the visible state in sync with it.
       updateLocal();
     }
   }
 
+  // Encrypts a private record before its transaction starts. Web Crypto can't run inside one.
+  async function prepare(store, record) {
+    if (!SEALED_STORES.includes(store) || !state.vault || !database) return record;
+    if (!key) throw new Error('Unlock Newleaf to save private writing.');
+    return sealRecord(key, store, record);
+  }
+
+  function check(store, record, message) {
+    if (!RECORDS[store].valid(record)) throw new Error(message);
+    return RECORDS[store].clean(record);
+  }
+
+  const place = (list, record, store) => [record, ...list.filter(item => item.id !== record.id)].sort(RECORDS[store].order);
+  const countSealed = () => SEALED_STORES.reduce((count, name) => count + state[name].length, 0);
+
+  async function putRecord(store, record, { alsoDelete } = {}) {
+    const stored = await prepare(store, record);
+    const stores = alsoDelete ? [store, alsoDelete.store] : [store];
+    await write(stores, get => {
+      get(store).put(stored);
+      if (alsoDelete) get(alsoDelete.store).delete(alsoDelete.id);
+    }, () => {
+      state[store] = place(state[store], record, store);
+      if (alsoDelete) state[alsoDelete.store] = state[alsoDelete.store].filter(item => item.id !== alsoDelete.id);
+      state.sealedCount = countSealed();
+    });
+  }
+
+  function removeRecords(stores, id) {
+    return write(stores, get => stores.forEach(name => get(name).delete(id)), () => {
+      for (const name of stores) state[name] = state[name].filter(item => item.id !== id);
+      state.sealedCount = countSealed();
+    });
+  }
+
+  // Reads every private record as plain data, for turning encryption on or off.
+  const privateRecords = () => Object.fromEntries(SEALED_STORES.map(name => [name, state[name]]));
+
   return {
     get state() { return state; },
     get stale() { return stale; },
     get closed() { return closed; },
+    get unlocked() { return Boolean(key); },
     persistent: Boolean(database),
     failure,
     onExternalChange(callback) { externalChange = callback; },
-    update({ date, preferences = {}, sponsor, backupContact }) {
-      if (date !== undefined && !validUserDate(date)) throw new Error('Choose a valid date up to today.');
-      const contacts = Object.entries({ sponsor, backupContact }).filter(([, value]) => value !== undefined);
-      if (contacts.some(([, value]) => !validContact(value))) throw new Error('Enter a phone number with at least three digits.');
+    update({ preferences = {}, ...profile } = {}) {
+      const changes = Object.entries(profile).filter(([, value]) => value !== undefined);
+      for (const [name, value] of changes) {
+        const spec = PROFILE_KEYS[name];
+        if (!spec) throw new Error('This change is not supported.');
+        if (!(userProfileCheck[name] ?? spec.valid)(value)) {
+          throw new Error(name === 'date' ? 'Choose a valid date up to today.' :
+            ['sponsor', 'backupContact', 'phoneList'].includes(name) ? 'Enter a phone number with at least three digits.' :
+              'This change could not be saved.');
+        }
+      }
       const entries = Object.entries(preferences);
-      if (entries.some(([key, value]) => !Object.hasOwn(defaults, key) || !validSetting(key, value))) {
+      if (entries.some(([name, value]) => !Object.hasOwn(defaults, name) || !validSetting(name, value))) {
         throw new Error('Choose a supported preference.');
       }
-      return write(['profile', 'preferences'], store => {
-        if (date === null) store('profile').delete('sobriety');
-        else if (date !== undefined) store('profile').put({ id: 'sobriety', value: date });
-        for (const [id, value] of entries) store('preferences').put({ id, value });
-        for (const [key, value] of contacts) {
-          const id = CONTACT_KEYS[key];
-          if (value === null) store('profile').delete(id);
-          else store('profile').put({ id, value });
+      const cleaned = changes.map(([name, value]) => [name, value === null ? null : PROFILE_KEYS[name].clean(value)]);
+      return write(['profile', 'preferences'], get => {
+        for (const [name, value] of cleaned) {
+          const { id } = PROFILE_KEYS[name];
+          if (value === null) get('profile').delete(id);
+          else get('profile').put({ id, value });
         }
+        for (const [id, value] of entries) get('preferences').put({ id, value });
       }, () => {
-        if (date !== undefined) state.date = date;
-        for (const [key, value] of contacts) state[key] = value && { name: value.name, phone: value.phone };
+        for (const [name, value] of cleaned) state[name] = value ?? PROFILE_KEYS[name].fallback ?? null;
         state.preferences = { ...state.preferences, ...preferences };
       });
     },
     toggle(id) {
       if (!validFavorite(id)) throw new Error('This resource cannot be saved.');
       const saved = state.favorites.includes(id);
-      return write(['favorites'], store => {
-        if (saved) store('favorites').delete(id);
-        else store('favorites').put({ id });
+      return write(['favorites'], get => {
+        if (saved) get('favorites').delete(id);
+        else get('favorites').put({ id });
       }, () => {
         // Match the key order IndexedDB returns on the next load.
         state.favorites = saved ? state.favorites.filter(item => item !== id) : [...state.favorites, id].sort();
       });
     },
     saveEntry(entry) {
-      if (!validEntry(entry)) throw new Error('This journal entry could not be saved. Check its length and date.');
-      const record = entryRecord(entry);
-      return write(JOURNAL_STORES, store => {
-        store('journal').put(record);
-        store('journalDrafts').delete(record.id);
-      }, () => {
-        state.journal = [record, ...state.journal.filter(item => item.id !== record.id)].sort(byNewest);
-        state.journalDrafts = state.journalDrafts.filter(item => item.id !== record.id);
-      });
+      const record = check('journal', entry, 'This journal entry could not be saved. Check its length and date.');
+      return putRecord('journal', record, { alsoDelete: { store: 'journalDrafts', id: record.id } });
     },
-    deleteEntry(id) {
-      return write(JOURNAL_STORES, store => {
-        store('journal').delete(id);
-        store('journalDrafts').delete(id);
-      }, () => {
-        state.journal = state.journal.filter(item => item.id !== id);
-        state.journalDrafts = state.journalDrafts.filter(item => item.id !== id);
-      });
-    },
+    deleteEntry(id) { return removeRecords(JOURNAL_STORES, id); },
     async saveJournalDraft(entry) {
-      if (!validEntry(entry)) throw new Error('This draft could not be saved. Check its length and date.');
-      const record = entryRecord(entry);
-      const keep = record.reflection || record.gratitude.some(Boolean) || state.journal.some(item => item.id === record.id);
-      await write(['journalDrafts'], store => keep ? store('journalDrafts').put(record) : store('journalDrafts').delete(record.id), () => {
-        const other = state.journalDrafts.filter(item => item.id !== record.id);
-        state.journalDrafts = keep ? [record, ...other].sort(byNewest) : other;
-      });
-      return Boolean(keep);
-    },
-    discardJournalDraft(id) {
-      return write(['journalDrafts'], store => store('journalDrafts').delete(id), () => {
-        state.journalDrafts = state.journalDrafts.filter(item => item.id !== id);
-      });
-    },
-    saveInventoryEntry(entry, draftId = entry.id) {
-      if (!validInventoryEntry(entry)) throw new Error('This inventory entry could not be saved. Check its length.');
-      const record = inventoryRecord(entry);
-      return write(INVENTORY_STORES, store => {
-        store('inventory').put(record);
-        store('inventoryDrafts').delete(draftId);
-      }, () => {
-        state.inventory = [record, ...state.inventory.filter(item => item.id !== record.id)].sort(inventoryNewest);
-        state.inventoryDrafts = state.inventoryDrafts.filter(item => item.id !== draftId);
-      });
-    },
-    deleteInventoryEntry(id) {
-      return write(INVENTORY_STORES, store => {
-        store('inventory').delete(id);
-        store('inventoryDrafts').delete(id);
-      }, () => {
-        state.inventory = state.inventory.filter(item => item.id !== id);
-        state.inventoryDrafts = state.inventoryDrafts.filter(item => item.id !== id);
-      });
-    },
-    async saveInventoryDraft(draft) {
-      if (!validInventoryDraft(draft)) throw new Error('This Step Four draft could not be saved.');
-      const record = inventoryDraftRecord(draft);
-      const keep = record.answers.some(answer => answer.trim()) || state.inventory.some(item => item.id === record.id);
-      await write(['inventoryDrafts'], store => {
-        if (keep) store('inventoryDrafts').put(record);
-        else store('inventoryDrafts').delete(record.id);
-      }, () => {
-        const other = state.inventoryDrafts.filter(item => item.id !== record.id);
-        state.inventoryDrafts = keep ? [record, ...other].sort(inventoryNewest) : other;
-      });
+      const record = check('journalDrafts', entry, 'This draft could not be saved. Check its length and date.');
+      const keep = Boolean(record.reflection || record.gratitude.some(Boolean) || state.journal.some(item => item.id === record.id));
+      if (keep) await putRecord('journalDrafts', record);
+      else await removeRecords(['journalDrafts'], record.id);
       return keep;
     },
-    discardInventoryDraft(id) {
-      return write(['inventoryDrafts'], store => store('inventoryDrafts').delete(id), () => {
-        state.inventoryDrafts = state.inventoryDrafts.filter(item => item.id !== id);
-      });
+    discardJournalDraft(id) { return removeRecords(['journalDrafts'], id); },
+    saveInventoryEntry(entry, draftId = entry.id) {
+      const record = check('inventory', entry, 'This inventory entry could not be saved. Check its length.');
+      return putRecord('inventory', record, { alsoDelete: { store: 'inventoryDrafts', id: draftId } });
     },
+    deleteInventoryEntry(id) { return removeRecords(INVENTORY_STORES, id); },
+    async saveInventoryDraft(draft) {
+      const record = check('inventoryDrafts', draft, 'This Step Four draft could not be saved.');
+      const keep = record.answers.some(answer => answer.trim()) || state.inventory.some(item => item.id === record.id);
+      if (keep) await putRecord('inventoryDrafts', record);
+      else await removeRecords(['inventoryDrafts'], record.id);
+      return keep;
+    },
+    discardInventoryDraft(id) { return removeRecords(['inventoryDrafts'], id); },
+    saveAmend(amend) { return putRecord('amends', check('amends', amend, 'This amends entry could not be saved. Check its length.')); },
+    deleteAmend(id) { return removeRecords(['amends'], id); },
+    saveMeeting(meeting) { return putRecord('meetings', check('meetings', meeting, 'This meeting could not be saved. Check its name and date.')); },
+    deleteMeeting(id) { return removeRecords(['meetings'], id); },
+    saveCheckin(checkin) { return putRecord('checkins', check('checkins', checkin, 'This check-in could not be saved.')); },
+    deleteCheckin(id) { return removeRecords(['checkins'], id); },
     recordBackupExport(value) {
-      return write(['profile'], store => store('profile').put({ id: 'last-backup', value }), () => {
+      return write(['profile'], get => get('profile').put({ id: 'last-backup', value }), () => {
         state.lastBackup = value;
       });
     },
     snoozeBackupReminder(until) {
       if (!validTimestamp(until)) throw new Error('The reminder could not be updated.');
-      return write(['profile'], store => store('profile').put({ id: 'backup-reminder', value: until }), () => {
+      return write(['profile'], get => get('profile').put({ id: 'backup-reminder', value: until }), () => {
         state.backupSnooze = until;
       });
     },
     setLock(lock) {
       if (lock !== null && !validLock(lock)) throw new Error('The passcode could not be saved.');
       const value = lock && { salt: lock.salt, hash: lock.hash, iterations: lock.iterations };
-      return write(['profile'], store => value ? store('profile').put({ id: 'app-lock', value }) : store('profile').delete('app-lock'), () => {
+      return write(['profile'], get => value ? get('profile').put({ id: 'app-lock', value }) : get('profile').delete('app-lock'), () => {
         state.lock = value;
       });
     },
+    // Opens sealed records for this session.
+    async unlockVault(dataKey) {
+      key = dataKey;
+      if (database && !closed) state = await load(database, key);
+    },
+    // Forgets the key and drops private writing from memory until the next unlock.
+    lockVault() {
+      if (!state.vault) return;
+      key = null;
+      const sealedCount = countSealed() || state.sealedCount;
+      state = { ...state, ...Object.fromEntries(SEALED_STORES.map(name => [name, []])), vaultLocked: true, sealedCount };
+    },
+    // Encrypts every private record and stores the wrapped key, in one transaction.
+    async enableVault(record, dataKey) {
+      if (!validVault(record)) throw new Error('Encryption could not be set up.');
+      if (!database) throw new Error('Encryption needs browser storage. Reload and try again.');
+      if (state.vaultLocked) throw new Error('Unlock Newleaf first.');
+      const plain = privateRecords();
+      const sealed = Object.fromEntries(await Promise.all(SEALED_STORES.map(async name =>
+        [name, await Promise.all(plain[name].map(item => sealRecord(dataKey, name, item)))])));
+      key = dataKey;
+      await write(['profile', ...SEALED_STORES], get => {
+        for (const name of SEALED_STORES) sealed[name].forEach(item => get(name).put(item));
+        get('profile').put({ id: 'vault', value: record });
+      }, () => { state.vault = record; }, true);
+    },
+    // Stores every private record as plain data again and removes the wrapped key.
+    async disableVault() {
+      if (!state.vault) return;
+      if (!key) throw new Error('Unlock Newleaf first.');
+      const plain = privateRecords();
+      await write(['profile', ...SEALED_STORES], get => {
+        for (const name of SEALED_STORES) plain[name].forEach(item => get(name).put(item));
+        get('profile').delete('vault');
+      }, () => { state.vault = null; }, true);
+      key = null;
+    },
+    rewrapVault(record) {
+      if (!validVault(record)) throw new Error('The passcode could not be changed.');
+      return write(['profile'], get => get('profile').put({ id: 'vault', value: record }), () => { state.vault = record; });
+    },
     async refresh() {
       if (!database || closed) return;
-      state = await load(database);
+      state = await load(database, key);
       if (channel) stale = false;
     },
-    replace(snapshot) {
+    async replace(snapshot) {
       const next = snapshot ?? empty();
       const profile = Object.hasOwn(next, 'date');
       const records = DATA_STORES.filter(name => Object.hasOwn(next, name));
       const stores = [...(profile ? PROFILE_STORES : []), ...records];
-      return write(stores, store => {
-        // A restore keeps this device's lock, backup date and reminder. Clearing data removes everything.
-        for (const name of stores) if (!snapshot || name !== 'profile') store(name).clear();
+      // A restore into encrypted storage seals the restored records first.
+      const prepared = snapshot && state.vault ? Object.fromEntries(await Promise.all(records.map(async name =>
+        [name, await Promise.all(next[name].map(item => prepare(name, item)))]))) : next;
+      if (!snapshot) key = null;
+      return write(stores, get => {
+        // A restore keeps this device's lock, encryption, backup date and reminder. Clearing data removes everything.
+        for (const name of stores) if (!snapshot || name !== 'profile') get(name).clear();
         for (const name of records) {
-          for (const entry of next[name]) store(name).put(entry);
+          for (const entry of prepared[name]) get(name).put(entry);
         }
         if (!profile) return;
-        for (const [key, id] of Object.entries({ date: 'sobriety', ...CONTACT_KEYS })) {
-          if (!Object.hasOwn(next, key)) continue;
-          const value = next[key];
-          if (value === null) store('profile').delete(id);
-          else store('profile').put({ id, value });
+        for (const [name, spec] of Object.entries(PROFILE_KEYS)) {
+          if (!Object.hasOwn(next, name)) continue;
+          const value = next[name];
+          if (value === null || (Array.isArray(value) && !value.length)) get('profile').delete(spec.id);
+          else get('profile').put({ id: spec.id, value });
         }
         for (const [id, value] of Object.entries(next.preferences)) {
-          if (value !== defaults[id]) store('preferences').put({ id, value });
+          if (value !== defaults[id]) get('preferences').put({ id, value });
         }
-        for (const id of next.favorites) store('favorites').put({ id });
+        for (const id of next.favorites) get('favorites').put({ id });
       }, () => { state = snapshot ? { ...state, ...structuredClone(next) } : empty(); }, true);
     },
   };
@@ -465,10 +592,10 @@ export function applyPreferences(preferences, persistent) {
   root.dataset.size = preferences.size;
   root.dataset.motion = preferences.motion;
   if (!persistent) return;
-  for (const [key, name] of Object.entries(hints)) {
+  for (const [name, hint] of Object.entries(hints)) {
     try {
-      if (preferences[key] === defaults[key]) localStorage.removeItem(name);
-      else localStorage.setItem(name, preferences[key]);
+      if (preferences[name] === defaults[name]) localStorage.removeItem(hint);
+      else localStorage.setItem(hint, preferences[name]);
     } catch {
       // The app still works when the synchronous hints cannot be stored.
     }

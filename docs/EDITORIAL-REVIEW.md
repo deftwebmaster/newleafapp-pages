@@ -1,6 +1,8 @@
-# Editorial review before publication
+# Editorial record
 
-John’s review covers product copy, Newleaf-written prayers, and recovery guidance. In the project conversation on November 25, 2026, the user confirmed permission for the A.A. prayer content, the Serenity Prayer, and the Prayer of St. Francis. The library includes seven source entries with readable text and nine Newleaf-written prayer pairs.
+Newleaf is a partnership between John Hyder (StepOneArt) and Matt Livingston (voidhaze). Matt has creative and executive authority over the app's development, including product copy, Newleaf-written prayers and recovery guidance. Changes don't need a separate review before release.
+
+This file records the sources and permissions behind the library's text. In the project conversation on November 25, 2026, Matt confirmed permission for the A.A. prayer content, the Serenity Prayer, and the Prayer of St. Francis. The library includes seven source entries with readable text and nine Newleaf-written prayer pairs.
 
 ## Source prayer text
 
@@ -20,9 +22,11 @@ Keep the written permissions with the release records, including any required cr
 
 [How It Works](https://www.aa.org/sites/default/files/2021-11/en_bigbook_chapt5.pdf) · [Into Action](https://www.aa.org/sites/default/files/2021-11/en_bigbook_chapt6.pdf) · [Serenity Prayer historical summary](https://www.aa.org/origin-serenity-prayer-brief-summary) · [Step Eleven](https://www.aa.org/sites/default/files/2022-01/en_step11.pdf)
 
-## Newleaf text for John’s review
+## Newleaf-written text
 
-- Review the Morning, Evening, Pause, Guidance and Gratitude prayers, and the prayers for a softer response, the next small step, willingness, and listening. Confirm that each modern-language version preserves the intention of its Newleaf-authored original.
-- Review both practices, all ten situations, and the Step Four worksheets. Confirm that the wording respects different spiritual practices, sponsorship approaches, and people whose harms require support or boundaries.
-- Confirm the StepOneArt mission, founder wording, tagline, branding, and outbound site link. The About text uses the facts supplied in the project brief.
-- Verify crisis and emergency copy for the intended release region. U.S. numbers are labeled in the app. Verify live-service details and localized information before adding other territories. [SAMHSA crisis resources](https://www.samhsa.gov/find-support/in-crisis)
+The Morning, Evening, Pause, Guidance and Gratitude prayers, and the prayers for a softer response, the next small step, willingness and listening, are Newleaf-authored. So are both practices, all ten situations, the Step Four worksheets, and the guidance for starting again, check-ins, urge surfing and amends. Each modern-language prayer version should keep the intention of its original.
+
+## Checks that still apply
+
+- Keep the written permissions above with the release records before adding or changing any source text.
+- Verify crisis and emergency details for each region the app serves. U.S. numbers are labeled in the app, and other regions lead with a helpline finder. Confirm live-service details before adding numbers for other countries. [SAMHSA crisis resources](https://www.samhsa.gov/find-support/in-crisis)

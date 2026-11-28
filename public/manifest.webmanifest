@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Newleaf",
   "short_name": "Newleaf",
-  "description": "A private recovery companion for one day at a time.",
+  "description": "Sobriety tracker, daily reflections, prayers, journal and Twelve Step work, kept on your device. No accounts, no ads.",
   "lang": "en",
   "start_url": "./#/today",
   "scope": "./",

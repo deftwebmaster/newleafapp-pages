@@ -25,7 +25,7 @@ Put the record in `prayers`. Use category IDs from `prayerCategories`. Use array
 }
 ```
 
-The interface can show Newleaf-authored material with `source.rightsStatus: "original-daymark"`. The current authored prayers are marked `daymark-preview` for John’s review before publication. For external or historical material, the interface requires `editorialStatus: "published"` and `source.rightsStatus: "approved"` to show text. Record permission and attribution in editorial notes before adding text to the public JSON. Keep passages and adaptations out of shipped assets until cleared. Even a hidden JSON field is downloadable. If a prayer has one readable version, the app displays it regardless of the reader’s preferred language. Source credit accompanies copied text.
+The interface can show Newleaf-authored material with `source.rightsStatus: "original-daymark"`. The authored prayers carry `editorialStatus: "daymark-preview"`. That label is informational, because Newleaf-authored text shows regardless of editorial status. For external or historical material, the interface requires `editorialStatus: "published"` and `source.rightsStatus: "approved"` to show text. Record permission and attribution in editorial notes before adding text to the public JSON. Keep passages and adaptations out of shipped assets until cleared. Even a hidden JSON field is downloadable. If a prayer has one readable version, the app displays it regardless of the reader’s preferred language. Source credit accompanies copied text.
 
 ## Add a difficult moment or reflection
 
@@ -56,6 +56,6 @@ The deck and share timer work offline. Draw history, the current time, and chime
 ## Publish a content revision
 
 1. Validate the JSON and verify that all referenced IDs exist.
-2. Check sources, permissions, and language with the designated editor. Preview each change and test the relevant shared path.
+2. Check sources and permissions for any outside text. Matt Livingston approves language and content changes. Preview each change and test the relevant shared path.
 3. Update the library’s `version` and the service worker’s `CACHE_VERSION`.
 4. Confirm that content works after an offline reload. If a reading needs an external site, its offline instructions should still be understandable.

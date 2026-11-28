@@ -5,9 +5,14 @@ export const config = Object.freeze({
   organizationLogo: './assets/images/steponeart-logo.webp',
   organizationArtwork: './assets/images/steponeart-artwork.webp',
   tagline: 'Just for today. Keep growing.',
+  // Used for link previews (index.html) and the Share Newleaf button.
+  shareTitle: 'Newleaf · A free, private recovery companion',
   site: 'https://steponeart24.com/',
+  // The developer's marks: the compact vh crest beside the StepOneArt crest on Today, and the full crest on About voidhaze.
+  partner: Object.freeze({ name: 'voidhaze', person: 'Matt Livingston', site: 'https://voidhaze.com/',
+    mark: './assets/images/voidhaze-mark.webp', logo: './assets/images/voidhaze-crest.webp' }),
   deployment: 'https://newleafapp.org/',
-  version: '1.8.0',
+  version: '1.9.0',
   themeColor: { light: '#f8f7ef', dark: '#151e19' },
 });
 

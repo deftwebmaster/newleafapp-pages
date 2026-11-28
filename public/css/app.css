@@ -172,6 +172,8 @@ main { padding-block: 1.5rem 2rem; min-block-size: 55vh; }
   margin-block-start: auto; border-block-start: 1px solid var(--line); padding-block: 1rem calc(7rem + env(safe-area-inset-bottom));
   color: var(--muted); font-size: .84rem;
 }
+.footer a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .2em; }
+.footer a:hover { text-decoration-color: currentColor; }
 .organization-seal { block-size: auto; border: 1px solid var(--line); border-radius: .6rem; background: #fff; }
 
 .eyebrow {
@@ -220,12 +222,16 @@ main { padding-block: 1.5rem 2rem; min-block-size: 55vh; }
 .hero-tracker strong { font-size: .96rem; line-height: 1.2; }
 .hero-tracker small { color: #e0ebd8; font-size: .77rem; margin-block-start: .16rem; }
 .hero-tracker .card-arrow { margin-inline-start: .55rem; color: #d9e9b8; }
+.hero-seals { grid-area: seal; display: flex; gap: .45rem; align-self: start; margin-block-end: .9rem; }
 .hero-seal {
-  grid-area: seal; isolation: isolate; inline-size: clamp(3.4rem, 15vw, 4.4rem); align-self: start;
-  padding: .14rem; margin-block-end: .9rem; border: 1px solid #fff2cc80; border-radius: 50%; overflow: hidden;
+  display: block; isolation: isolate; inline-size: clamp(3.4rem, 15vw, 4.4rem);
+  padding: .14rem; border: 1px solid #fff2cc80; border-radius: 50%; overflow: hidden;
   background: #f5e9cd; box-shadow: 0 4px 14px #111e1780;
 }
-.hero-seal img { inline-size: 100%; block-size: auto; mix-blend-mode: multiply; border-radius: 50%; }
+.hero-seal img { display: block; inline-size: 100%; block-size: auto; mix-blend-mode: multiply; border-radius: 50%; }
+/* The voidhaze crest is dark with a transparent surround, so it sits on a night tile without blending. */
+.hero-seal-partner { background: #120a1c; border-color: #b77cff80; }
+.hero-seal-partner img { mix-blend-mode: normal; }
 .home-section { margin-block-start: 1.45rem; }
 .home-section h2 { margin-block-end: .7rem; }
 .card-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .6rem; }
@@ -262,13 +268,14 @@ button.link-card { text-align: start; }
 .welcome { margin-block-start: 1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
 .welcome p { color: var(--muted); margin-block-start: .45rem; }
 .backup-reminder {
-  display: flex; flex-wrap: wrap; align-items: flex-start; gap: .65rem .9rem; margin-block: 1rem 0;
-  background: linear-gradient(150deg, var(--amber, var(--surface)), var(--surface) 75%);
+  display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem; margin-block-start: 1rem; padding: .6rem .8rem;
+  border: 1px solid var(--line); border-radius: .95rem; background: linear-gradient(150deg, var(--amber), var(--surface) 80%);
 }
-.backup-reminder .card-copy { flex: 1 1 11rem; gap: .3rem; }
-.backup-reminder h2 { font-size: 1.12rem; }
-.backup-reminder p { color: var(--muted); }
-.backup-reminder .actions { flex: 1 1 100%; }
+.backup-reminder-icon { flex: none; inline-size: 1.25rem; block-size: 1.25rem; color: var(--amber-ink); }
+.backup-reminder-copy { flex: 1 1 11rem; display: flex; flex-direction: column; line-height: 1.3; }
+.backup-reminder-copy span { color: var(--muted); font-size: .9rem; }
+.backup-reminder-actions { display: flex; gap: .3rem; margin-inline-start: auto; }
+.backup-reminder-actions .button { min-block-size: 2.5rem; padding-inline: .8rem; }
 .lock-form { display: grid; gap: .75rem; max-inline-size: 26rem; }
 .lock-page > .muted { margin-block-start: .5rem; max-inline-size: 38rem; }
 .file-name { display: flex; align-items: center; gap: .4rem; overflow-wrap: anywhere; }
@@ -362,6 +369,8 @@ button.link-card { text-align: start; }
 [data-inventory-status]:empty, [data-journal-draft-status]:empty { display: none; }
 .about-mission { display: grid; grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr); align-items: center; gap: 1.15rem; }
 .about-mission .organization-seal { inline-size: 100%; padding: .25rem; border-radius: .8rem; }
+/* The voidhaze crest is round with a transparent surround, so it sits on a night tile. */
+.about-mission .partner-seal { background: #120a1c; border-color: #b77cff66; border-radius: 50%; padding: .2rem; }
 .about-mission > .about-mission-copy { margin-block-start: 0; }
 .about-mission-copy > :not(:first-child) { margin-block-start: .62rem; }
 .about-artwork {
@@ -383,6 +392,85 @@ progress { display: block; inline-size: 100%; block-size: .8rem; accent-color: v
 .milestone-list li + li { border-block-start: 1px solid var(--line); }
 .milestone-list li > span { display: flex; align-items: center; gap: .48rem; }
 .milestone-list time { color: var(--muted); }
+.milestone-earlier { border-block-end: 1px solid var(--line); margin-block-end: .2rem; }
+/* Rows with a label and actions: phone list, journey, meetings. */
+:is(.phone-list, .journey-list, .meeting-list) li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .75rem; padding-block: .55rem;
+}
+:is(.phone-list, .journey-list, .meeting-list) li + li { border-block-start: 1px solid var(--line); }
+:is(.phone-list, .journey-list, .meeting-list) .card-copy { flex: 1 1 12rem; }
+:is(.phone-list, .journey-list, .meeting-list) .card-copy span { color: var(--muted); font-size: .92rem; }
+.phone-list .actions { gap: .4rem; }
+.phone-list .button { min-block-size: 2.6rem; padding-inline: .75rem; }
+.journey .check-field { margin-block-start: .5rem; }
+.goal-count { font-size: 1.1rem; margin-block-end: .4rem; }
+.goal-count strong { font-family: Fraunces, Georgia, serif; font-size: 2.2rem; font-weight: 400; }
+.meeting-form, .checkin-form, .amend-form, .surf-form { display: grid; gap: .8rem; }
+.moment-tools { margin-block: 1rem; }
+/* With saved contacts, calling comes before breathing on phones. Wide screens keep breathing on the left. */
+.moment-first.has-contacts .sponsor-panel { order: -1; }
+@media (min-width: 48rem) { .moment-first.has-contacts .sponsor-panel { order: 0; } }
+.phone-list-more > summary { min-block-size: 2.6rem; }
+/* A finished practice shows a check instead of the arrow. */
+.card-done { display: grid; place-items: center; flex: none; inline-size: 1.7rem; block-size: 1.7rem; border-radius: 50%;
+  background: var(--accent); color: var(--accent-text); }
+.card-done .icon { inline-size: 1rem; block-size: 1rem; }
+/* Daily practice as compact two-column tiles on phones. */
+@media (max-width: 39.99rem) {
+  .card-grid.practice-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .practice-tiles .link-card { flex-direction: column; align-items: flex-start; gap: .45rem; padding: .7rem; position: relative; min-block-size: 0; }
+  .practice-tiles .link-card .card-copy span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .84rem; }
+  .practice-tiles .card-arrow { display: none; }
+  .practice-tiles .card-done { position: absolute; inset: .55rem .55rem auto auto; }
+  .practice-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+.halt { margin-block: 1rem; }
+.halt-choices { display: flex; flex-wrap: wrap; gap: .2rem 1rem; }
+.halt-tips li { padding-block: .45rem; }
+.halt-tips li + li { border-block-start: 1px solid var(--line); }
+.surf-scale input[type="range"] { inline-size: 100%; accent-color: var(--green); }
+.surf-scale-ends { display: flex; justify-content: space-between; align-items: baseline; font-size: .85rem; color: var(--muted); }
+.surf-scale-ends output { font-family: Fraunces, Georgia, serif; font-size: 1.6rem; color: var(--ink); }
+.surf-running { display: grid; gap: .9rem; text-align: center; justify-items: center; }
+.surf-running .actions { justify-content: center; }
+.urge-surf .surf-running .surf-time { font-family: Fraunces, Georgia, serif; font-size: clamp(3.2rem, 14vw, 5rem); font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+.surf-prompt { font-size: 1.2rem; max-inline-size: 30rem; min-block-size: 4.5em; }
+.surf-done h2, .surf-form h2 { font-size: 1.4rem; }
+.checkin-moods { flex-wrap: wrap; }
+.checkin-summary { display: grid; gap: .45rem; }
+.checkin-summary-line { font-size: 1.15rem; }
+.checkin-summary-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.checkin-triggers, .reminder-choices { min-inline-size: 0; }
+.checkin-triggers { display: flex; flex-wrap: wrap; gap: 0 1rem; border: 1px solid var(--line); border-radius: .55rem; padding: .35rem .75rem; }
+.checkin-triggers legend { padding-inline: .25rem; font-weight: 680; }
+.checkin-trend { margin: 0 0 .6rem; }
+.checkin-trend svg { display: block; inline-size: 100%; block-size: auto; max-block-size: 12rem; }
+.trend-axis { stroke: var(--line); stroke-width: 1; }
+.trend-craving { fill: var(--amber-ink); opacity: .55; }
+.trend-mood { fill: none; stroke: var(--green); stroke-width: 1.6; stroke-linejoin: round; }
+.trend-mood-dot { fill: var(--green); }
+.checkin-trend figcaption { display: flex; align-items: center; gap: .35rem; font-size: .88rem; color: var(--muted); margin-block-start: .35rem; }
+.trend-key { display: inline-block; inline-size: .8rem; block-size: .8rem; border-radius: .2rem; }
+.trend-key-craving { background: var(--amber-ink); opacity: .55; }
+.trend-key-mood { background: var(--green); border-radius: 50%; margin-inline-start: .6rem; }
+.amend-suggestions .actions { gap: .4rem; }
+.amend-status { flex-wrap: wrap; }
+.settings-group { margin-block-end: .7rem; border: 1px solid var(--line); border-radius: 1.1rem; background: var(--surface); box-shadow: var(--shadow); }
+.settings-group > summary {
+  display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; list-style: none; color: inherit; font-weight: inherit; border-radius: 1.1rem;
+}
+.settings-group > summary::-webkit-details-marker { display: none; }
+.settings-group > summary h2 { font-size: 1.15rem; }
+.settings-group > summary .card-copy > span { color: var(--muted); font-size: .9rem; }
+.settings-chevron { flex: none; margin-inline-start: auto; transition: transform .2s ease; }
+.settings-group[open] .settings-chevron { transform: rotate(90deg); }
+.settings-group-body { padding: 0 .6rem .6rem; }
+.settings-group-body > .reading-section { box-shadow: none; margin-block-end: .5rem; }
+.settings-group-body h3 { font-size: 1.1rem; }
+.encryption-panel { margin-block-start: 1rem; padding-block-start: 1rem; border-block-start: 1px solid var(--line); display: grid; gap: .5rem; justify-items: start; }
+.encryption-panel :is(h3, h4) { display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; }
+.gratitude-recipients { margin-block: .6rem; gap: .45rem; }
+.gratitude-status:empty { position: absolute; }
 .milestone-list .icon-badge { inline-size: 1.85rem; block-size: 1.85rem; border-radius: .45rem; }
 .moment-layout { max-inline-size: 55rem; margin-inline: auto; }
 .moment-grid .link-card { min-block-size: 4.35rem; }
@@ -401,6 +489,8 @@ progress { display: block; inline-size: 100%; block-size: .8rem; accent-color: v
   padding: .21rem; margin: 0; background: var(--hover); border-radius: .8rem;
 }
 .segmented label { flex: 1 1 auto; position: relative; cursor: pointer; }
+/* A visible legend sits as the first row inside the control instead of on its border. */
+.segmented > legend:not(.sr-only) { float: inline-start; inline-size: 100%; padding: .25rem .4rem .3rem; font-size: .88rem; font-weight: 680; }
 .segmented label span {
   min-block-size: 2.75rem; padding: .36rem .54rem; border-radius: .57rem;
   display: flex; align-items: center; justify-content: center; text-align: center;
@@ -736,13 +826,11 @@ main[data-enter] .card-grid > :nth-child(n+6), main[data-enter] .reading-section
 }
 @media (min-width: 40rem) {
   .hero-inner {
-    --hero-seal-size: clamp(8rem, 14vw, 12.5rem);
-    display: block; max-inline-size: min(38rem, calc(100% - var(--hero-seal-size) - .75rem));
+    --hero-seal-size: clamp(6.25rem, 10.5vw, 9.5rem);
+    display: block; max-inline-size: min(38rem, calc(100% - 2 * var(--hero-seal-size) - 1.25rem));
   }
-  .hero-seal {
-    position: absolute; inset: auto var(--hero-inset) var(--hero-inset) auto;
-    inline-size: var(--hero-seal-size); margin: 0; padding: .3rem; border-radius: .95rem;
-  }
+  .hero-seals { position: absolute; inset: auto var(--hero-inset) var(--hero-inset) auto; margin: 0; gap: .5rem; }
+  .hero-seal { inline-size: var(--hero-seal-size); padding: .3rem; border-radius: .95rem; }
   .hero-seal img { border-radius: .7rem; }
 }
 @media (min-width: 48rem) {
@@ -805,7 +893,8 @@ main[data-enter] .card-grid > :nth-child(n+6), main[data-enter] .reading-section
     display: grid; max-inline-size: none; grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "seal" "label" "title" "intro" "tracker";
   }
-  .hero-seal { position: static; justify-self: end; inline-size: min(4.4rem, 40%); }
+  .hero-seals { position: static; justify-self: end; }
+  .hero-seal { inline-size: min(4.4rem, 40%); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

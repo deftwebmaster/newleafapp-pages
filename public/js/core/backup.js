@@ -1,7 +1,8 @@
 import { parseBackupSections, parseLegacyBackup } from './storage.js';
 
 const format = 'newleaf-encrypted-backup';
-const version = 2;
+// Version 3 adds the amends, meeting and check-in sections. Older apps refuse it with an update message.
+const version = 3;
 const iterations = 600_000;
 // Base64 grows data by a third. Leave room for the JSON wrapper.
 const maxDataSize = 48 * 1024 * 1024;
@@ -49,7 +50,7 @@ export async function readBackup(file) {
     throw new Error('This file does not contain readable JSON.');
   }
   if (parsed?.format !== format) return { snapshot: parseLegacyBackup(parsed) };
-  if (![1, version].includes(parsed.version)) throw new Error('This backup version is unsupported. Try a newer version of Newleaf.');
+  if (![1, 2, version].includes(parsed.version)) throw new Error('This backup version is unsupported. Try a newer version of Newleaf.');
   return { encrypted: {
     version: parsed.version,
     salt: fromBase64(parsed.salt, { min: 16 }),
