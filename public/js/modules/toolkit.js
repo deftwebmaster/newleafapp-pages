@@ -4,6 +4,7 @@ import { badge, card, escape, external, favoriteButton, heading, icon, list, par
 import { prayerLinks, readingLink } from './recovery.js';
 import { inventoryRoute, stepFourInventory } from './step-four.js';
 import { amendsCard, amendsPage } from './amends.js';
+import { sponsorCheckin, sponsorConversationCards } from './sponsor-checkin.js';
 
 const itemSets = { steps: 'steps', readings: 'readings', worksheets: 'worksheets', printables: 'worksheets' };
 const symbols = { steps: 'leaf', worksheets: 'file', printables: 'print', readings: 'book' };
@@ -86,9 +87,9 @@ export function toolkit({ content, parts, registry, state }) {
       </div>` };
   }
 
-  const [groupId, id] = parts;
+  const [groupId, id, action] = parts;
   const group = find(content.toolkitGroups, groupId);
-  if (!group || parts.length > 2) return null;
+  if (!group || parts.length > 3) return null;
   const items = itemSets[groupId] ? content[itemSets[groupId]] : content.resources.filter(resource => resource.category === groupId);
 
   if (!id) {
@@ -102,6 +103,8 @@ export function toolkit({ content, parts, registry, state }) {
 
   const item = find(items, id);
   if (!item) return null;
+  const guide = `#/toolkit/${groupId}/${item.id}`;
+  if (action) return action === 'check-in' && item.conversation ? sponsorCheckin(item.conversation, guide) : null;
 
   const title = toolkitTitle(item);
   const favoriteGroup = groupId === 'printables' ? 'worksheets' : groupId;
@@ -134,7 +137,9 @@ export function toolkit({ content, parts, registry, state }) {
       ${readingSection('Reflection questions', list(item.questions))}
       ${readingSection('Related resources', resourceLinks(item.related, content))}`;
   } else {
-    body = item.sections.map(section => readingSection(section.title, section.items ? list(section.items) : paragraphs(section.text))).join('');
+    body = item.conversation ? `<p class="reading-actions"><a class="button" href="${escape(guide)}/check-in">${icon('people')} Start a three-card check-in</a></p>` : '';
+    body += item.sections.map(section => readingSection(section.title, section.items ? list(section.items) : paragraphs(section.text))).join('');
+    if (item.conversation) body += sponsorConversationCards(item.conversation);
     if (item.source) body += readingSection('Further reading', external(item.source.url, item.source.title));
     body += readingSection('Related resources', resourceLinks(item.related, content));
   }

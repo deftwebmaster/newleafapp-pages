@@ -325,6 +325,9 @@ button.link-card { text-align: start; }
   min-block-size: 3.65rem; padding: .5rem .4rem; border: 0; border-radius: .55rem; background: transparent; box-shadow: none;
 }
 .toolkit-link-list .icon-badge { inline-size: 2.15rem; block-size: 2.15rem; border-radius: .55rem; }
+.sponsor-card-list > details + details { border-block-start: 1px solid var(--line); }
+.sponsor-card-list details p { margin-block-end: .65rem; }
+.sponsor-card-prompt { display: grid; gap: .55rem; margin-block-end: 1rem; }
 .newcomer-section-heading { display: flex; align-items: center; gap: .65rem; }
 .newcomer-guide blockquote {
   margin-inline: 0; margin-block-end: 0; padding: .65rem .9rem;

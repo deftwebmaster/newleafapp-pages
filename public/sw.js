@@ -1,5 +1,5 @@
 // Increment CACHE_VERSION for each deployed change to an app shell file or the content.
-const CACHE_VERSION = '1.9.3-8';
+const CACHE_VERSION = '1.9.3-9';
 const scope = self.registration.scope;
 const prefix = `daymark:${scope}:`;
 const cacheName = prefix + CACHE_VERSION;
@@ -15,6 +15,7 @@ const shell = [
   'js/core/files.js', 'js/core/passcode.js', 'js/core/vault.js',
   'js/modules/today.js', 'js/modules/prayers.js', 'js/modules/recovery.js',
   'js/modules/toolkit.js', 'js/modules/settings.js', 'js/modules/meeting-spark.js',
+  'js/modules/sponsor-checkin.js',
   'js/modules/share-timer.js', 'js/modules/breathe.js', 'js/modules/journal.js', 'js/modules/milestone-card.js',
   'js/modules/step-four.js', 'js/modules/privacy-lock.js', 'js/modules/reminders.js',
   'js/modules/urge-surf.js', 'js/modules/checkin.js', 'js/modules/meetings.js', 'js/modules/amends.js',

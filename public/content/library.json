@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.7.0",
+  "version": "1.7.1",
   "prayerCategories": {
     "daily-practice": "Daily Practice",
     "step-prayers": "Step Prayers",
@@ -1472,7 +1472,66 @@
       "id": "sponsor-conversation",
       "category": "discussion-guides",
       "title": "A practical sponsor check-in",
-      "intro": "A short guide for making the most of a conversation.",
+      "intro": "Conversation cards and a guided check-in for sponsors and sponsees.",
+      "conversation": {
+        "opening": {
+          "title": "Start with today",
+          "question": "What feels most important to talk about right now?",
+          "followUp": "What would make this conversation useful today?"
+        },
+        "topics": [
+          {
+            "title": "Without the performance",
+            "question": "Where do you feel pressure to look further along than you are?",
+            "followUp": "What might happen if you described where you actually are?"
+          },
+          {
+            "title": "The edited version",
+            "question": "What part of your week are you tempted to edit out when we talk?",
+            "followUp": "What makes that part difficult to share?"
+          },
+          {
+            "title": "Clear agreements",
+            "question": "Which expectation between us needs to be said out loud?",
+            "followUp": "What can each of us realistically agree to?"
+          },
+          {
+            "title": "An honest no",
+            "question": "Where have you said yes when your honest answer was no?",
+            "followUp": "What boundary would make your answer more truthful?"
+          },
+          {
+            "title": "A small opening",
+            "question": "What useful suggestion have you dismissed before actually trying it?",
+            "followUp": "What would a small, time-limited experiment look like?"
+          },
+          {
+            "title": "The unspoken request",
+            "question": "What are you expecting someone to understand without having told them?",
+            "followUp": "How could you make a clear request and allow a real answer?"
+          },
+          {
+            "title": "When plans slip",
+            "question": "What do you usually do after you miss a commitment?",
+            "followUp": "What would returning promptly look like this time?"
+          },
+          {
+            "title": "A sustainable yes",
+            "question": "Where does your service fit your actual capacity, and where does it exceed it?",
+            "followUp": "What adjustment would help you keep showing up?"
+          },
+          {
+            "title": "Your own language",
+            "question": "What words for spiritual life feel honest to you right now?",
+            "followUp": "Which words feel borrowed or uncomfortable?"
+          }
+        ],
+        "closing": {
+          "title": "The next check-in",
+          "question": "What commitment would you like us to ask about next time?",
+          "followUp": "What would count as a realistic effort?"
+        }
+      },
       "sections": [
         {
           "title": "Begin with what matters today",
