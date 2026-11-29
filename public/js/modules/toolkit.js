@@ -89,7 +89,9 @@ export function toolkit({ content, parts, registry, state }) {
       ${item.number === 8 || item.number === 9 ? amendsCard() : ''}
       ${readingSection('Reading assignment', readingLink(item.reading, content))}
       ${readingSection('Discussion questions', list(item.questions))}
-      ${readingSection(item.number === 4 ? 'Try a sample inventory' : 'Practice the principle', paragraphs(item.exercises))}
+      ${readingSection(item.number === 4 ? 'Try a sample inventory' : 'Practice the principle',
+        paragraphs(item.exercises) + (item.number === 3 ? inventory : ''))}
+      ${item.sponsorTips?.length ? readingSection('For sponsors', list(item.sponsorTips)) : ''}
       ${item.worksheets.length ? readingSection('Worksheets', resourceLinks(item.worksheets, content)) : ''}
       ${readingSection('Related prayers', prayerLinks(item.prayers, content))}
       ${readingSection('Related resources', resourceLinks(item.related, content))}`;

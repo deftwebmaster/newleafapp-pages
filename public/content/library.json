@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "prayerCategories": {
     "daily-practice": "Daily Practice",
     "step-prayers": "Step Prayers",
@@ -793,10 +793,15 @@
       "reading": "step-1-reading",
       "questions": [
         "Where did I try to manage drinking on my own?",
-        "What happened when I made rules about when or how much I could drink?"
+        "What happened when I made rules about when or how much I could drink?",
+        "When I meant to stay sober, what made the first drink seem reasonable at the time?"
       ],
       "exercises": [
-        "Work through one recent episode with your sponsor. Begin before the first drink and follow through to the next day. Notice where asking for help might fit."
+        "Write down two times you tried to stop or control drinking. For each, note what you meant to do, what happened, and one consequence. Bring one pattern you notice to your next sponsor conversation."
+      ],
+      "sponsorTips": [
+        "Share one example from your own experience, then ask what the person recognizes in theirs.",
+        "Listen for patterns across both examples. Give everyday consequences the same attention as dramatic ones."
       ],
       "prayers": [
         "fear-reflection"
@@ -815,10 +820,14 @@
       "reading": "step-2-reading",
       "questions": [
         "Whose recovery gives me reason to hope?",
-        "What kind of help could I become willing to accept?"
+        "What help could I try this week while I’m still working out what I believe?"
       ],
       "exercises": [
-        "Choose a person whose recovery you respect and ask what helped them stay open early on."
+        "Pick one situation you usually handle alone. Ask a trusted person or group for help. Notice what changed in how you thought about the situation or what you were able to do."
+      ],
+      "sponsorTips": [
+        "Let the person describe a power greater than themselves in their own words. Ask what kind of help they’re open to trying.",
+        "Share one example of how you came to trust help. Give them room to have a different experience."
       ],
       "prayers": [
         "humility-prayer"
@@ -840,7 +849,12 @@
         "What does a decision to seek guidance look like in my own language?"
       ],
       "exercises": [
-        "Choose one decision to discuss with a sponsor. Name the part you can do, then practice letting other people make their own choices."
+        "Choose one decision to discuss with a sponsor. Name the part you can do, then practice letting other people make their own choices.",
+        "Agree on a specific time to begin one Step Four inventory entry. Choose a situation you feel ready to write about."
+      ],
+      "sponsorTips": [
+        "Invite the person to say what the decision means in their own words. If they want to take the step with someone, let them choose whom to invite.",
+        "Help them set aside a realistic amount of time. Offer to walk through a blank inventory worksheet together."
       ],
       "prayers": [
         "third-step-prayer",
@@ -864,7 +878,13 @@
         "Where do I need to distinguish harm done to me from actions I can take responsibility for?"
       ],
       "exercises": [
-        "Agree on a manageable amount before you begin. Try one resentment, one fear, and one relationship example. Look for a repeating response or need, then discuss it with your sponsor."
+        "Start with one resentment. Write who or what it concerns, what happened, and what it affected. Come back to how you responded when you feel ready. You can leave any prompt blank.",
+        "For example, a friend canceled plans at the last minute and I felt like my time didn’t matter. When I came back to the entry, I noticed I’d stopped returning their messages. I could talk with my sponsor about how to tell my friend why I was upset.",
+        "When you’re ready, try an entry about a fear or a relationship. Look for a response or need that comes up more than once."
+      ],
+      "sponsorTips": [
+        "Use a fictional entry to show how to describe what happened first and reflect on your own conduct later. Ask permission before discussing a real entry.",
+        "Let the writer choose what to share. Responsibility for abuse or coercion belongs to the person who caused it. Keep conversation notes focused on the process and the next check-in."
       ],
       "prayers": [
         "resentment-reflection",
@@ -888,10 +908,16 @@
       "reading": "step-5-reading",
       "questions": [
         "Who can listen with care and keep a confidence?",
-        "What feels hardest to say out loud?"
+        "What feels hardest to say out loud?",
+        "After sharing, is there anything important I left out or still want to talk through?"
       ],
       "exercises": [
-        "Set aside an unhurried time. Talk about confidentiality and boundaries before beginning. Ask for a break if you need one."
+        "Set aside an unhurried time. Talk about confidentiality and boundaries before beginning. Ask for a break if you need one.",
+        "After sharing, take some quiet time to revisit Steps One through Five. Notice what feels clearer and what still needs attention. Decide whether there is anything you want to bring to a follow-up conversation."
+      ],
+      "sponsorTips": [
+        "Respect the person’s choice of listener. If they ask you to listen, agree on privacy and give them time to speak at their own pace.",
+        "Offer a check-in after their quiet review. Ask what support would help them take the next step. Keep inventory details out of your notes."
       ],
       "prayers": [
         "humility-prayer"
@@ -913,7 +939,11 @@
         "What would willingness look like before I feel ready?"
       ],
       "exercises": [
-        "Pick one recurring behavior. Talk through what it does for you and name a different response you could practice this week."
+        "Pick one behavior you still lean on. Write what it gives you in the moment, what it costs you or others, and what you’re afraid of losing if you let it go. Bring your notes to a sponsor conversation and choose one different response to try this week."
+      ],
+      "sponsorTips": [
+        "Ask what makes the behavior hard to let go of. Give the person room to talk about why they still depend on it.",
+        "Share how willingness grew for you. Ask what would help them try one different response."
       ],
       "prayers": [
         "humility-prayer"
@@ -932,10 +962,15 @@
       "reading": "step-7-reading",
       "questions": [
         "What change am I willing to ask for today?",
-        "Who sees this pattern clearly enough to give me honest feedback?"
+        "Who sees this pattern clearly enough to give me honest feedback?",
+        "How does this habit get in the way of showing up for someone else?"
       ],
       "exercises": [
-        "Before a situation where the pattern usually appears, ask for help and choose one alternative action. Check in afterward."
+        "Before a situation where the pattern usually appears, ask for help in your own words. Pick one different action that would help someone else. Check in afterward about what you tried and what help you still need."
+      ],
+      "sponsorTips": [
+        "Help the person name one specific behavior and what it affects. Let them choose the words they use to ask for help.",
+        "At the next check-in, ask what happened when they tried the new action and which part is still hard."
       ],
       "prayers": [
         "seventh-step-prayer",
@@ -955,10 +990,15 @@
       "reading": "step-8-reading",
       "questions": [
         "Who felt the effects of what I did?",
+        "What did I leave undone or keep putting off, and how did that affect someone?",
         "Where do I feel willing to make repair, and where do I feel stuck?"
       ],
       "exercises": [
-        "Make a private list on paper and review it with a sponsor. Identify practical repair, safety concerns, and cases that need more guidance."
+        "Start with one person in the private Amends List. Describe what you did or left undone, how it affected them, and where you are with willingness today. Review any entries you’re ready to discuss with your sponsor before planning contact."
+      ],
+      "sponsorTips": [
+        "Help the person describe their own conduct and its effects, including when someone else also caused harm.",
+        "Focus this conversation on the list and the person’s willingness. Set aside questions about timing, contact, and making repair for Step Nine."
       ],
       "prayers": [
         "guidance-prayer"
@@ -977,10 +1017,15 @@
       "reading": "step-9-reading",
       "questions": [
         "What repair would be useful to the other person?",
-        "Could direct contact cause harm or disregard someone’s boundaries?"
+        "Could direct contact cause harm or disregard someone’s boundaries?",
+        "How will I respond if the person declines contact or asks for space?"
       ],
       "exercises": [
-        "Rehearse one amends with your sponsor. Include the action and possible repair. Respect a person’s choice to decline contact."
+        "Rehearse one amends with your sponsor. Describe the harm, offer a repair you can follow through on, and leave space for their response. Practice how you would acknowledge a request for no further contact."
+      ],
+      "sponsorTips": [
+        "Listen for a clear account of the harm and an offer the person can realistically keep. Ask who else could be affected by contact or disclosure.",
+        "When contact could cause further harm or cross a boundary, pause the plan. Discuss what repair or change in conduct is possible without contacting the person."
       ],
       "prayers": [
         "guidance-prayer",
@@ -1000,10 +1045,15 @@
       "reading": "step-10-reading",
       "questions": [
         "What repeated itself today?",
+        "What was the earliest point when I could have paused or reached out?",
         "What can I acknowledge or repair promptly?"
       ],
       "exercises": [
-        "Try a brief pause after a tense interaction. Name what happened, ask for help if needed, and consider a reasonable repair."
+        "After a tense interaction, pause and name what happened. Talk it through with someone you trust if you need help. Acknowledge your part and make any appropriate repair. Then choose one way to be helpful today."
+      ],
+      "sponsorTips": [
+        "Walk through one recent incident together. Ask when the person noticed the pattern and what repair is still possible.",
+        "If the pattern keeps coming up, look for an earlier moment when they could pause, ask for help, or act differently."
       ],
       "prayers": [
         "pause-prayer",
@@ -1025,10 +1075,15 @@
       "reading": "step-11-reading",
       "questions": [
         "When is it easiest to get quiet?",
-        "What helps me listen before acting on a decision?"
+        "What helps me listen before acting on a decision?",
+        "How can I tell whether I’m open to guidance or looking for the answer I already want?"
       ],
       "exercises": [
         "Try the morning or evening reflection for a few days. Discuss with your sponsor where the practice helped you notice a choice."
+      ],
+      "sponsorTips": [
+        "Ask when they can realistically make time for quiet and what language feels natural to them.",
+        "Ask what action followed from the reflection. If they’re stuck revisiting a mistake, help them identify one thing they can put right."
       ],
       "prayers": [
         "listening-prayer",
@@ -1052,10 +1107,15 @@
       "reading": "step-12-reading",
       "questions": [
         "What service am I able to offer consistently?",
+        "How can I offer help and give someone room to decline?",
         "Where can I practice the principles away from meetings?"
       ],
       "exercises": [
-        "Choose one manageable act of service. Ask what is actually needed and follow through on what you offer."
+        "Choose one manageable act of service and one place outside meetings to practice a principle this week. Ask what help is wanted and follow through on what you offer. Bring one thing you learned to your next sponsor conversation."
+      ],
+      "sponsorTips": [
+        "Model sharing from your own experience. Ask permission before sharing someone else’s story or contact information.",
+        "Help the person choose service they can sustain. Talk through how they can respond if someone asks for help beyond what a sponsor can offer."
       ],
       "prayers": [
         "gratitude-prayer",

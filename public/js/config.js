@@ -12,7 +12,7 @@ export const config = Object.freeze({
   partner: Object.freeze({ name: 'voidhaze', person: 'Matt Livingston', site: 'https://voidhaze.com/',
     mark: './assets/images/voidhaze-mark.webp', logo: './assets/images/voidhaze-crest.webp' }),
   deployment: 'https://newleafapp.org/',
-  version: '1.9.1',
+  version: '1.9.3',
   themeColor: { light: '#f8f7ef', dark: '#151e19' },
 });
 

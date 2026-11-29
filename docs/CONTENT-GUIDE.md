@@ -40,7 +40,7 @@ The New to Recovery guide uses the `newToRecovery` object. Each section has a `t
 | Collection | Fields and location |
 | --- | --- |
 | `toolkitGroups` | `id`, `title`, `description`, `icon`, `tone`. Most groups correspond to a collection or a resource category. |
-| `steps` | `id`, `number`, `title`, `principle`, `intro`, `reading`, `questions`, `exercises`, `prayers`, `worksheets`, `related`. |
+| `steps` | `id`, `number`, `title`, `principle`, `intro`, `reading`, `questions`, `exercises`, `prayers`, `worksheets`, `related`, and optional `sponsorTips`, an array of short tips for the sponsor. |
 | `readings` | `id`, `title`, `step`, `source`, `reference`, `url`, `instructions`, `questions`, `related`. Routes live at `#/toolkit/readings/<id>`. |
 | `worksheets` | `id`, `title`, `step`, `intro`, and `fields`, an array of `[prompt, hint]` pairs. Blank writing space appears in print. Routes live at `#/toolkit/worksheets/<id>`. |
 | `resources` | `id`, `category`, `title`, `intro`, `sections`, `related`, optional `source` with `title` and `url`. Each section has a `title` and `text` paragraphs or `items`. |

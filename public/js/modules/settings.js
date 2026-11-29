@@ -152,8 +152,9 @@ export function privacy({ parts }) {
   if (parts.length) return null;
   return { title: 'Privacy', html: `<article class="reading">
     ${heading({ title: 'Privacy', intro: 'Your recovery information stays in this browser.', back: '#/more', backLabel: 'More' })}
-    ${readingSection('What the app stores', '<p>The app saves your optional sobriety date and earlier sober time, recovery contacts and phone list, journal entries and drafts, daily check-ins, meeting log, Step Four inventory, amends list, favorites, and preferences on your device. It uses your theme preference to set the appearance as the app opens. It downloads app files and recovery readings for offline use.</p><p>There are no accounts, ads, or analytics. The app does not save which difficult moments you open. Your browser can still retain recently visited addresses.</p>')}
+    ${readingSection('What the app stores', '<p>The app saves your optional sobriety date and earlier sober time, recovery contacts and phone list, journal entries and drafts, daily check-ins, meeting log, Step Four inventory, amends list, favorites, and preferences on your device. It uses your theme preference to set the appearance as the app opens. It downloads app files and recovery readings for offline use.</p><p>There are no accounts or ads. Your browser can retain recently visited addresses.</p>')}
     ${readingSection('Who can see it', '<p>Someone with access to this browser profile can read its stored data. An optional passcode hides your journal, check-ins, Step Four inventory and amends list, and can also encrypt them on this device. New exports are encrypted with the password you choose. Older backup files are readable by anyone who has a copy. The static host receives normal requests for app files without your sobriety date or personal recovery information.</p>')}
+    ${readingSection('Site analytics', '<p>The online app uses Google Analytics to measure visits to Newleaf. The tag runs in a separate frame and uses the main site address for measurement. Recovery screens, form entries, and stored recovery information stay in the app. Analytics cookies and advertising features are disabled.</p>')}
     ${readingSection('Your choices', '<p>Export, import, or erase your personal data from <a href="#/settings/privacy">Settings</a>. Clearing browser storage or removing the app can erase local data. External sites, calls, and sharing services follow their own privacy practices. Shared links point to public resources.</p>')}
     </article>` };
 }
@@ -172,7 +173,7 @@ export function aboutPartner({ parts }) {
         ${external(partner.site, `Visit ${partner.name}`)}
       </div>
     </section>
-    ${readingSection('How Newleaf is built', `<p>${escape(config.name)} keeps your recovery information on your device. There are no accounts, ads or analytics, and it works offline once it has loaded.</p>
+    ${readingSection('How Newleaf is built', `<p>${escape(config.name)} keeps your recovery information on your device. There are no accounts or ads, and it works offline once it has loaded.</p>
       <p>Your journal, check-ins and inventory can be locked with a passcode and encrypted, and backups are encrypted with a password you choose.</p>
       <p><a href="#/about">About ${escape(config.organization)}</a> · <a href="#/privacy">Privacy</a></p>`)}
     </article>` };
