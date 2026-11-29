@@ -230,7 +230,7 @@ main { padding-block: 1.5rem 2rem; min-block-size: 55vh; }
 }
 .hero-seal img { display: block; inline-size: 100%; block-size: auto; mix-blend-mode: multiply; border-radius: 50%; }
 /* The voidhaze crest is dark with a transparent surround, so it sits on a night tile without blending. */
-.hero-seal-partner { background: #120a1c; border-color: #b77cff80; }
+.hero-seal.hero-seal-partner { padding: 0; background: #120a1c; border-color: #b77cff80; }
 .hero-seal-partner img { mix-blend-mode: normal; }
 .home-section { margin-block-start: 1.45rem; }
 .home-section h2 { margin-block-end: .7rem; }
@@ -368,15 +368,20 @@ button.link-card { text-align: start; }
 .inventory-review-entry dd { margin: 0 0 .6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-inventory-status]:empty, [data-journal-draft-status]:empty { display: none; }
 .about-mission { display: grid; grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr); align-items: center; gap: 1.15rem; }
+.about-seal-link { display: block; border-radius: .8rem; }
 .about-mission .organization-seal { inline-size: 100%; padding: .25rem; border-radius: .8rem; }
-/* The voidhaze crest is round with a transparent surround, so it sits on a night tile. */
 .about-mission .partner-seal { background: #120a1c; border-color: #b77cff66; border-radius: 50%; padding: .2rem; }
 .about-mission > .about-mission-copy { margin-block-start: 0; }
 .about-mission-copy > :not(:first-child) { margin-block-start: .62rem; }
 .about-artwork {
-  inline-size: min(100%, 33rem); block-size: auto; margin: 1.4rem auto 0;
-  border: 1px solid var(--line); border-radius: 1rem;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 1rem;
+  inline-size: min(100%, 44rem); margin: 1.4rem auto 0;
 }
+.about-artwork > a { display: block; border-radius: 1rem; }
+.about-artwork img { inline-size: 100%; block-size: auto; border-radius: inherit; }
+.about-steponeart-artwork img { border: 1px solid var(--line); }
+.about-artwork > .about-voidhaze-artwork { border-radius: 50%; background: #120a1c; }
+.about-design-logo { grid-column: 1 / -1; justify-self: center; inline-size: 7rem; }
 .external-note { color: var(--muted); font-size: .85em; }
 .external .icon { inline-size: .92em; block-size: .92em; }
 .reading-list { padding-inline-start: 1.4em; margin-block: 0; }
@@ -428,20 +433,30 @@ progress { display: block; inline-size: 100%; block-size: .8rem; accent-color: v
 .halt-choices { display: flex; flex-wrap: wrap; gap: .2rem 1rem; }
 .halt-tips li { padding-block: .45rem; }
 .halt-tips li + li { border-block-start: 1px solid var(--line); }
-.surf-scale input[type="range"] { inline-size: 100%; accent-color: var(--green); }
-.surf-scale-ends { display: flex; justify-content: space-between; align-items: baseline; font-size: .85rem; color: var(--muted); }
+.surf-scale input[type="range"] { inline-size: 100%; margin-inline: 0; accent-color: var(--green); }
+.surf-scale-ends {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: .3rem;
+  font-size: .85rem; color: var(--muted);
+}
 .surf-scale-ends output { font-family: Fraunces, Georgia, serif; font-size: 1.6rem; color: var(--ink); }
+.surf-scale-ends > :last-child { text-align: end; }
 .surf-running { display: grid; gap: .9rem; text-align: center; justify-items: center; }
 .surf-running .actions { justify-content: center; }
 .urge-surf .surf-running .surf-time { font-family: Fraunces, Georgia, serif; font-size: clamp(3.2rem, 14vw, 5rem); font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
 .surf-prompt { font-size: 1.2rem; max-inline-size: 30rem; min-block-size: 4.5em; }
 .surf-done h2, .surf-form h2 { font-size: 1.4rem; }
-.checkin-moods { flex-wrap: wrap; }
+.checkin-moods { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.checkin-moods legend { padding: 0; margin-block-end: .3rem; font-size: .88rem; font-weight: 680; }
+.segmented.checkin-mood-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.checkin-mood-options label span { padding-inline: .2rem; overflow-wrap: anywhere; }
 .checkin-summary { display: grid; gap: .45rem; }
 .checkin-summary-line { font-size: 1.15rem; }
 .checkin-summary-note { white-space: pre-wrap; overflow-wrap: anywhere; }
 .checkin-triggers, .reminder-choices { min-inline-size: 0; }
-.checkin-triggers { display: flex; flex-wrap: wrap; gap: 0 1rem; border: 1px solid var(--line); border-radius: .55rem; padding: .35rem .75rem; }
+.checkin-triggers {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr)); gap: 0 .75rem;
+  border: 1px solid var(--line); border-radius: .55rem; padding: .35rem .75rem;
+}
 .checkin-triggers legend { padding-inline: .25rem; font-weight: 680; }
 .checkin-trend { margin: 0 0 .6rem; }
 .checkin-trend svg { display: block; inline-size: 100%; block-size: auto; max-block-size: 12rem; }
@@ -521,12 +536,15 @@ progress { display: block; inline-size: 100%; block-size: .8rem; accent-color: v
 .button.danger { border-color: var(--error); background: var(--surface); color: var(--error); }
 .button[aria-pressed="true"] { background: var(--sage); color: var(--sage-ink); border-color: var(--strong-line); }
 .button[aria-pressed="true"] .icon { fill: currentColor; }
-.field { display: grid; gap: .3rem; min-inline-size: 0; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; min-inline-size: 0; }
 .field > span:first-child { font-size: .88rem; font-weight: 680; }
 .field :is(select, input, textarea) {
   inline-size: 100%; min-inline-size: 0; min-block-size: 2.8rem; padding: .46rem .65rem;
   border: 1px solid var(--strong-line); border-radius: .55rem; background: var(--surface); color: var(--ink);
 }
+/* iOS can add padding to percentage-width date controls. Stretch the control in its grid track. */
+.field input[type="date"] { inline-size: auto; justify-self: stretch; margin: 0; }
+.field input[type="date"]::-webkit-date-and-time-value { text-align: start; }
 .check-field { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 2.8rem; cursor: pointer; }
 .check-field input { inline-size: 1.16rem; block-size: 1.16rem; accent-color: var(--accent); margin: .17rem; }
 .filter-panel { display: flex; gap: .6rem .9rem; align-items: end; flex-wrap: wrap; }
@@ -874,9 +892,13 @@ main[data-enter] .card-grid > :nth-child(n+6), main[data-enter] .reading-section
 }
 @media (max-width: 36rem) {
   .card-grid { grid-template-columns: minmax(0,1fr); }
+  .segmented.checkin-mood-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .checkin-mood-options label { grid-column: span 2; }
+  .checkin-mood-options label:nth-last-child(-n+2) { grid-column: span 3; }
   .spark-filters { gap: .55rem; }
   .about-mission { grid-template-columns: minmax(0, 1fr); }
-  .about-mission .organization-seal { inline-size: min(100%, 10rem); justify-self: center; }
+  .about-seal-link { inline-size: min(100%, 10rem); justify-self: center; }
+  .about-artwork { grid-template-columns: minmax(0, 1fr); inline-size: min(100%, 33rem); }
   .hero::after {
     background: linear-gradient(90deg, #102b1ef8 0%, #102b1edd 42%, #142b1e34 75%, #142b1e12 100%);
   }

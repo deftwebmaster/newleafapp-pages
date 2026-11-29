@@ -166,8 +166,10 @@ export function about({ parts }) {
     ${readingSection('The partnership', `<p>${escape(config.name)} is a partnership project between John Hyder and ${escape(partner.person)}.</p>
       <p>Original idea by John Hyder, with input by ${escape(partner.person)}. All app development and design by ${escape(partner.person)}.</p>`)}
     <section class="reading-section about-mission">
-      <img class="organization-seal" src="${escape(config.organizationLogo)}" width="640" height="640"
-        alt="${escape(config.organization)} emblem with wings, a cross, and mountains. The motto reads ‘You are worth it and you can do it.’">
+      <a class="about-seal-link" href="${escape(config.site)}" rel="noreferrer" aria-label="Visit ${escape(config.organization)}">
+        <img class="organization-seal" src="${escape(config.organizationLogo)}" width="640" height="640"
+          alt="${escape(config.organization)} emblem with wings, a cross, and mountains. The motto reads ‘You are worth it and you can do it.’">
+      </a>
       <div class="about-mission-copy">
         <h2>${escape(config.organization)}</h2>
         <p>John Hyder founded ${escape(config.organization)} to support the recovery community through art and service.</p>
@@ -175,8 +177,10 @@ export function about({ parts }) {
       </div>
     </section>
     <section class="reading-section about-mission">
-      <img class="organization-seal partner-seal" src="${escape(partner.logo)}" width="640" height="640"
-        alt="${escape(partner.name)} crest: a purple full moon over mountains and misty pines, a hooded figure resting on a rock, and the ${escape(partner.name)} wordmark over a glowing triangle.">
+      <a class="about-seal-link" href="${escape(partner.site)}" rel="noreferrer" aria-label="Visit ${escape(partner.name)}">
+        <img class="organization-seal partner-seal" src="${escape(partner.mark)}" width="640" height="640"
+          alt="${escape(partner.name)} monogram over a mountain landscape and purple moon.">
+      </a>
       <div class="about-mission-copy">
         <h2>${escape(partner.name)}</h2>
         <p>${escape(partner.name)} is ${escape(partner.person)}’s main project site.</p>
@@ -188,7 +192,18 @@ export function about({ parts }) {
       <p>Your journal, check-ins, Step Four inventory and amends list can be locked with a passcode and encrypted. Backups are encrypted with a password you choose.</p>
       <p><a href="#/privacy">Privacy</a></p>`)}
     ${readingSection('An independent resource', `<p>${escape(config.name)} is an independent recovery resource. It is not affiliated with or endorsed by Alcoholics Anonymous. The guides draw on Twelve Step principles and welcome people from any recovery path.</p><p>For support, speak with a sponsor, recovery peer, or qualified care professional. In an emergency, call your local emergency number. The app cannot provide emergency services, treatment, professional care, or sponsorship.</p>`)}
-    <img class="about-artwork" src="${escape(config.organizationArtwork)}" width="1080" height="1080" loading="lazy"
-      alt="${escape(config.organization)} emblem surrounded by illustrated portraits and mountain landscapes.">
+    <div class="about-artwork">
+      <a class="about-steponeart-artwork" href="${escape(config.site)}" rel="noreferrer" aria-label="Visit ${escape(config.organization)}">
+        <img src="${escape(config.organizationArtwork)}" width="1080" height="1080" loading="lazy"
+          alt="${escape(config.organization)} emblem surrounded by illustrated portraits and mountain landscapes.">
+      </a>
+      <a class="about-voidhaze-artwork" href="${escape(partner.site)}" rel="noreferrer" aria-label="Visit ${escape(partner.name)}">
+        <img src="${escape(partner.logo)}" width="640" height="640" loading="lazy"
+          alt="${escape(partner.name)} crest with a hooded figure, mountains and a purple full moon above the wordmark.">
+      </a>
+      <a class="about-design-logo" href="${escape(partner.designSite)}" rel="noreferrer" aria-label="Visit ManicWebmaster for app or web design">
+        <img src="./assets/images/manicwebmaster-logo.webp" width="384" height="256" loading="lazy" alt="ManicWebmaster logo">
+      </a>
+    </div>
     </article>` };
 }

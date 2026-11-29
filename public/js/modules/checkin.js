@@ -26,9 +26,11 @@ function form(date, checkin) {
   const craving = checkin?.craving ?? 0;
   return `<form class="panel checkin-form" id="checkin-form" data-date="${escape(date)}"${checkin ? ' hidden' : ''}>
     <h2>${date === today() ? 'Today' : escape(formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' }))}</h2>
-    <fieldset class="segmented checkin-moods"><legend>How are you feeling?</legend>
-      ${Object.entries(moods).map(([value, label]) => `<label><input type="radio" name="mood" value="${value}" required
-        ${Number(value) === checkin?.mood ? 'checked' : ''}><span>${label}</span></label>`).join('')}
+    <fieldset class="checkin-moods"><legend>How are you feeling?</legend>
+      <div class="segmented checkin-mood-options">
+        ${Object.entries(moods).map(([value, label]) => `<label><input type="radio" name="mood" value="${value}" required
+          ${Number(value) === checkin?.mood ? 'checked' : ''}><span>${label}</span></label>`).join('')}
+      </div>
     </fieldset>
     <label class="field surf-scale"><span>Cravings today</span>
       <input type="range" name="craving" min="0" max="10" step="1" value="${craving}" aria-valuetext="${craving} out of 10">
