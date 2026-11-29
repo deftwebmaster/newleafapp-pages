@@ -14,6 +14,7 @@ const labels = {
   shortcut: { none: 'No shortcut', journal: 'Resume journal', host: 'Meeting Spark Host Mode', morning: 'Morning Reflection',
     'step-work': 'Continue step work', 'check-in': 'Daily check-in' },
 };
+const aboutTitle = `About ${config.name}`;
 
 export function preferenceField(key, label, value) {
   return `<label class="field"><span>${escape(label)}</span><select name="${key}">
@@ -35,8 +36,7 @@ export function more({ parts }) {
       ['check-in', 'Daily check-in', 'Mood, cravings and triggers, with a 30-day view.', 'pulse'],
       ['meetings', 'Meetings', 'Log meetings, set a home group and track 90 in 90.', 'calendar-check'],
       ['privacy', 'Privacy', 'See what the app stores on your device.', 'lock'],
-      ['about', `About ${config.organization}`, `Get to know the work behind ${config.name}.`, 'people'],
-      ['about-voidhaze', `About ${config.partner.name}`, `Meet the design and development behind ${config.name}.`, 'moon'],
+      ['about', aboutTitle, 'Meet the partners behind the app.', 'people'],
     ].map(([id, title, description, symbol]) => card({ href: `#/${id}`, title, description, symbol })).join('')}
     ${card({ dialogAction: 'share-qr', title: 'Share by QR code', description: 'Let someone scan to open Newleaf.', symbol: 'qr' })}</div>` };
 }
@@ -136,8 +136,7 @@ export function settings({ parts, content, state, installable, offlineUnavailabl
     ${readingSection('App information', `<div class="actions">
       <a class="button secondary" href="#/favorites">${icon('heart')} Favorites</a>
       <a class="button secondary" href="#/privacy">${icon('lock')} Privacy</a>
-      <a class="button secondary" href="#/about">About ${escape(config.organization)}</a>
-      <a class="button secondary" href="#/about-voidhaze">About ${escape(config.partner.name)}</a></div>
+      <a class="button secondary" href="#/about">${escape(aboutTitle)}</a></div>
       <p class="muted">App version ${escape(config.version)} · Content version ${escape(content.version)}</p>`, 3)}`;
   return { title: 'Settings', html: `<div class="reading settings">
     ${heading({ title: 'Settings', back: '#/more', backLabel: 'More' })}
@@ -159,39 +158,35 @@ export function privacy({ parts }) {
     </article>` };
 }
 
-export function aboutPartner({ parts }) {
-  if (parts.length) return null;
-  const { partner } = config;
-  return { title: `About ${partner.name}`, html: `<article class="reading">
-    ${heading({ title: `About ${partner.name}`, intro: `The design and development behind ${config.name}.`, back: '#/more', backLabel: 'More' })}
-    <section class="reading-section about-mission">
-      <img class="organization-seal partner-seal" src="${escape(partner.logo)}" width="640" height="640"
-        alt="${escape(partner.name)} crest: a purple full moon over mountains and misty pines, a hooded figure resting on a rock, and the ${escape(partner.name)} wordmark over a glowing triangle.">
-      <div class="about-mission-copy">
-        <h2>${escape(partner.name)}</h2>
-        <p>${escape(partner.name)} is the creative work of ${escape(partner.person)}. ${escape(config.name)} is a partnership between ${escape(partner.name)} and ${escape(config.organization)}. ${escape(partner.person)} leads the app’s design and development.</p>
-        ${external(partner.site, `Visit ${partner.name}`)}
-      </div>
-    </section>
-    ${readingSection('How Newleaf is built', `<p>${escape(config.name)} keeps your recovery information on your device. There are no accounts or ads, and it works offline once it has loaded.</p>
-      <p>Your journal, check-ins and inventory can be locked with a passcode and encrypted, and backups are encrypted with a password you choose.</p>
-      <p><a href="#/about">About ${escape(config.organization)}</a> · <a href="#/privacy">Privacy</a></p>`)}
-    </article>` };
-}
-
 export function about({ parts }) {
   if (parts.length) return null;
-  return { title: 'About', html: `<article class="reading">
-    ${heading({ title: `About ${config.name}`, intro: 'A free companion for prayer, reflection, sponsorship, and the everyday work of recovery.', back: '#/more', backLabel: 'More' })}
+  const { partner } = config;
+  return { title: aboutTitle, html: `<article class="reading">
+    ${heading({ title: aboutTitle, intro: 'A free companion for prayer, reflection, sponsorship, and the everyday work of recovery.', back: '#/more', backLabel: 'More' })}
+    ${readingSection('The partnership', `<p>${escape(config.name)} is a partnership project between John Hyder and ${escape(partner.person)}.</p>
+      <p>Original idea by John Hyder, with input by ${escape(partner.person)}. All app development and design by ${escape(partner.person)}.</p>`)}
     <section class="reading-section about-mission">
       <img class="organization-seal" src="${escape(config.organizationLogo)}" width="640" height="640"
         alt="${escape(config.organization)} emblem with wings, a cross, and mountains. The motto reads ‘You are worth it and you can do it.’">
       <div class="about-mission-copy">
         <h2>${escape(config.organization)}</h2>
-        <p>${escape(config.organization)} was founded by John Hyder to support the recovery community through art and service. ${escape(config.name)} carries that work into daily life through reflection and practical ways to ask for help and offer it.</p>
+        <p>John Hyder founded ${escape(config.organization)} to support the recovery community through art and service.</p>
         ${external(config.site, `Visit ${config.organization}`)}
       </div>
     </section>
+    <section class="reading-section about-mission">
+      <img class="organization-seal partner-seal" src="${escape(partner.logo)}" width="640" height="640"
+        alt="${escape(partner.name)} crest: a purple full moon over mountains and misty pines, a hooded figure resting on a rock, and the ${escape(partner.name)} wordmark over a glowing triangle.">
+      <div class="about-mission-copy">
+        <h2>${escape(partner.name)}</h2>
+        <p>${escape(partner.name)} is ${escape(partner.person)}’s main project site.</p>
+        <div class="actions">${external(partner.site, `Visit ${partner.name}`)}
+          ${external(partner.designSite, 'Hire Matt for app or web design')}</div>
+      </div>
+    </section>
+    ${readingSection('How Newleaf is built', `<p>${escape(config.name)} keeps your recovery information on your device. There are no accounts or ads, and it works offline once it has loaded.</p>
+      <p>Your journal, check-ins, Step Four inventory and amends list can be locked with a passcode and encrypted. Backups are encrypted with a password you choose.</p>
+      <p><a href="#/privacy">Privacy</a></p>`)}
     ${readingSection('An independent resource', `<p>${escape(config.name)} is an independent recovery resource. It is not affiliated with or endorsed by Alcoholics Anonymous. The guides draw on Twelve Step principles and welcome people from any recovery path.</p><p>For support, speak with a sponsor, recovery peer, or qualified care professional. In an emergency, call your local emergency number. The app cannot provide emergency services, treatment, professional care, or sponsorship.</p>`)}
     <img class="about-artwork" src="${escape(config.organizationArtwork)}" width="1080" height="1080" loading="lazy"
       alt="${escape(config.organization)} emblem surrounded by illustrated portraits and mountain landscapes.">

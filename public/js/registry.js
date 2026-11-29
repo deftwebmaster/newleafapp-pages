@@ -6,7 +6,7 @@ import { journal } from './modules/journal.js';
 import { checkin } from './modules/checkin.js';
 import { meetings } from './modules/meetings.js';
 import { toolkit } from './modules/toolkit.js';
-import { about, aboutPartner, favorites, more, privacy, settings } from './modules/settings.js';
+import { about, favorites, more, privacy, settings } from './modules/settings.js';
 
 export const registry = [
   { id: 'today', name: 'Today', icon: 'home', nav: 'today', primary: true, enabled: true, render: home },
@@ -28,8 +28,8 @@ export const registry = [
   { id: 'settings', name: 'Settings', icon: 'settings', nav: 'more', enabled: true, render: settings },
   { id: 'favorites', name: 'Favorites', icon: 'heart', nav: 'more', enabled: true, render: favorites },
   { id: 'privacy', name: 'Privacy', icon: 'lock', nav: 'more', enabled: true, render: privacy },
-  { id: 'about', name: 'About', icon: 'leaf', nav: 'more', enabled: true, render: about },
-  { id: 'about-voidhaze', name: 'About voidhaze', icon: 'leaf', nav: 'more', enabled: true, render: aboutPartner },
+  { id: 'about', name: 'About Newleaf', icon: 'leaf', nav: 'more', enabled: true, render: about },
+  { id: 'about-voidhaze', name: 'About Newleaf', icon: 'leaf', nav: 'more', enabled: true, render: about }, // Older shared links
 ].filter(feature => feature.enabled);
 
 export const navigation = registry.filter(feature => feature.primary);
