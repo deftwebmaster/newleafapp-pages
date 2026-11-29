@@ -53,7 +53,7 @@ export async function drawMilestoneCard(canvas, label) {
   // Let a later attempt retry instead of reusing a failed load.
   images.catch(() => { images = null; });
   const [[background, mark]] = await Promise.all([images, document.fonts?.load('300 200px Fraunces'),
-    document.fonts?.load('italic 400 60px Fraunces'), document.fonts?.load('500 60px Fraunces')].map(item => item ?? null));
+    document.fonts?.load('italic 400 60px Fraunces'), document.fonts?.load('500 70px Fraunces')].map(item => item ?? null));
 
   // Background art, cropped to cover.
   const scale = Math.max(width / background.width, height / background.height);
@@ -74,25 +74,25 @@ export async function drawMilestoneCard(canvas, label) {
   ctx.fillRect(0, 0, width, height);
 
   // Brand row.
+  const brandInset = 88;
+  const markSize = 104;
   ctx.save();
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(88, 88, 84, 84, 20);
-  else ctx.rect(88, 88, 84, 84);
+  if (ctx.roundRect) ctx.roundRect(brandInset, brandInset, markSize, markSize, 24);
+  else ctx.rect(brandInset, brandInset, markSize, markSize);
   ctx.clip();
-  ctx.drawImage(mark, 88, 88, 84, 84);
+  ctx.drawImage(mark, brandInset, brandInset, markSize, markSize);
   ctx.restore();
   ctx.fillStyle = '#fffdf0';
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = '500 58px Fraunces, Georgia, serif';
-  ctx.fillText(config.name, 196, 148);
-  ctx.font = '600 26px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#d9e9b8cc';
-  ctx.fillText(`by ${config.organization}`, 198, 182);
+  ctx.textBaseline = 'middle';
+  ctx.font = '500 70px Fraunces, Georgia, serif';
+  ctx.fillText(config.name, brandInset + markSize + 26, brandInset + markSize / 2);
 
   // Wreath and milestone.
   drawLaurel(ctx, 540, 600, 300);
   const [number, unit] = split(label);
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#fffdf0';
   ctx.font = `300 ${number.length > 4 ? 190 : number.length > 2 ? 230 : 300}px Fraunces, Georgia, serif`;
   ctx.fillText(number, 540, 690);
@@ -104,8 +104,8 @@ export async function drawMilestoneCard(canvas, label) {
   ctx.fillStyle = '#d9e9b8';
   ctx.fillText('Just for today.', 540, 1030);
   ctx.fillText('Keep growing.', 540, 1108);
-  ctx.font = '600 28px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#fffdf0aa';
+  ctx.font = '600 34px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#fffdf0cc';
   ctx.fillText(new URL(config.deployment).host, 540, 1262);
   ctx.textAlign = 'start';
 }
