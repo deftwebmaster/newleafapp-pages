@@ -163,7 +163,7 @@ export function about({ parts }) {
   const { partner } = config;
   return { title: aboutTitle, html: `<article class="reading">
     ${heading({ title: aboutTitle, intro: 'A free companion for prayer, reflection, sponsorship, and the everyday work of recovery.', back: '#/more', backLabel: 'More' })}
-    ${readingSection('The partnership', `<p>${escape(config.name)} is a partnership project between John Hyder and ${escape(partner.person)}.</p>
+    ${readingSection('The collaboration', `<p>${escape(config.name)} is a collaboration between John Hyder and ${escape(partner.person)}.</p>
       <p>Original idea by John Hyder, with input by ${escape(partner.person)}. All app development and design by ${escape(partner.person)}.</p>`)}
     <section class="reading-section about-mission">
       <a class="about-seal-link" href="${escape(config.site)}" rel="noreferrer" aria-label="Visit ${escape(config.organization)}">

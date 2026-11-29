@@ -66,7 +66,6 @@ function pinnedShortcut(state, content) {
   const shortcuts = {
     journal: { href: draft ? `#/journal/${draft.id}` : '#/journal', title: draft ? 'Resume journal draft' : 'Open journal' },
     host: { href: '#/meeting-spark/host', title: 'Meeting Spark Host Mode' },
-    'check-in': { href: '#/check-in', title: state.checkins[0]?.id === today() ? 'Update today’s check-in' : 'Daily check-in' },
     morning: { href: '#/practice/morning', title: 'Morning Reflection' },
     'step-work': { href: bookmarkTitle ? `#/${bookmark}` : '#/toolkit/steps', title: 'Continue step work',
       description: bookmarkTitle || 'Browse the Twelve Step guides' },
@@ -106,6 +105,9 @@ export function home({ state, content, registry, parts }) {
   const stats = sobriety(state.date);
   const [first, ...rest] = config.tagline.split(/(?<=\.)\s+/);
   const start = registry.find(feature => feature.home?.placement === 'support');
+  const newcomer = start && (!stats || stats.days < NEWCOMER_DAYS) ? start : null;
+  const checkinDone = state.checkins.some(entry => entry.id === today());
+  const checkinPinned = state.preferences.shortcut === 'check-in';
   const part = daypart();
   const time = dayparts[part];
   const suggestion = time.practice ? content.practices.find(item => item.id === time.practice) : null;
@@ -142,17 +144,21 @@ export function home({ state, content, registry, parts }) {
         </span>
       </div>
     </section>
-    <div class="today-support ${start ? 'card-grid' : ''}">
+    <div class="today-quick-actions card-grid">
       <a href="#/moment" class="moment-banner">
         ${badge('pause', 'amber')}
-        <span class="card-copy"><strong>I Need a Moment</strong><span>Take a breath and find your next step.</span></span>
+        <span class="card-copy"><strong>I Need a Moment</strong><span>Pause and reach out.</span></span>
         ${icon('arrow', 'card-arrow')}
       </a>
+      ${card({ href: '#/check-in', title: 'Daily check-in', symbol: checkinPinned ? 'pin' : 'pulse', tone: 'sage', done: checkinDone,
+        description: checkinDone ? 'You checked in today.' : 'Mood and cravings', label: checkinPinned ? 'Pinned shortcut' : '' })}
+    </div>
+    ${state.sponsor || newcomer ? `<div class="today-support card-grid">
       ${state.sponsor ? `<div class="sponsor-strip">${badge('phone', 'clay')}
         <span class="card-copy"><strong>${escape(state.sponsor.name || 'Your sponsor')}</strong><span>One call away.</span></span>
         <span class="actions">${sponsorActions(state.sponsor, { compact: true })}</span></div>` : ''}
-      ${start && !(stats && stats.days >= NEWCOMER_DAYS) ? card({ ...start.home, href: `#/${start.id}`, symbol: start.icon }) : ''}
-    </div>
+      ${newcomer ? card({ ...newcomer.home, href: `#/${newcomer.id}`, symbol: newcomer.icon }) : ''}
+    </div>` : ''}
     ${pinnedShortcut(state, content)}
     ${backupReminder(state)}
     ${prayerOfTheDay(content, state, today())}
@@ -164,8 +170,6 @@ export function home({ state, content, registry, parts }) {
       })).join('')}
       ${card({ href: '#/journal', title: 'Journal', symbol: 'pen', tone: 'clay', done: state.journal.some(entry => entry.id === today()),
         description: state.journal.some(entry => entry.id === today()) ? 'Today’s entry is saved.' : 'Gratitude and an honest look at the day.' })}
-      ${card({ href: '#/check-in', title: 'Daily check-in', symbol: 'pulse', tone: 'sage', done: state.checkins.some(entry => entry.id === today()),
-        description: state.checkins.some(entry => entry.id === today()) ? 'You checked in today.' : 'Mood, cravings and what’s weighing on you.' })}
       ${card({ href: '#/moment/breathe', title: 'Breathe', symbol: 'wind', tone: 'lavender', description: 'A minute of slow, steady breathing.' })}</div>
     </section>
     <section class="home-section" aria-labelledby="resource-title">

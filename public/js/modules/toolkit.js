@@ -1,6 +1,6 @@
 import { find } from '../core/content.js';
 import { validStepBookmark } from '../core/storage.js';
-import { card, escape, external, favoriteButton, heading, icon, list, paragraphs, readingSection, shareButton, stepBookmarkButton } from '../core/ui.js';
+import { badge, card, escape, external, favoriteButton, heading, icon, list, paragraphs, readingSection, shareButton, stepBookmarkButton } from '../core/ui.js';
 import { prayerLinks, readingLink } from './recovery.js';
 import { inventoryRoute, stepFourInventory } from './step-four.js';
 import { amendsCard, amendsPage } from './amends.js';
@@ -32,6 +32,10 @@ function resourceLinks(ids, content) {
     card({ href: `#/${item.route}`, title: toolkitTitle(item), symbol: symbols[item.group] ?? 'toolkit' })).join('')}</div>`;
 }
 
+function toolkitRows(links) {
+  return `<ul class="plain-list toolkit-link-list">${links.map(link => `<li>${link}</li>`).join('')}</ul>`;
+}
+
 // A name chosen from the Step Four suggestions, used once to prefill a new amends entry.
 let amendDraftName = '';
 export function prefillAmendName(name) { amendDraftName = name; }
@@ -49,13 +53,36 @@ export function toolkit({ content, parts, registry, state }) {
     description: 'Work through the worksheets privately and come back to saved entries.', symbol: 'pen', tone: 'sage' });
   if (!parts.length) {
     const spark = registry.find(feature => feature.id === 'meeting-spark');
+    const steps = find(content.toolkitGroups, 'steps');
+    const bookmark = state.preferences.stepBookmark;
+    const bookmarkTitle = stepBookmarkTitle(content, bookmark);
+    const workGroups = ['readings', 'worksheets', 'printables'];
+    const groups = content.toolkitGroups.filter(group => group.id !== 'steps').map(group => ({ id: group.id,
+      link: card({ ...group, href: `#/toolkit/${group.id}`, symbol: group.icon }) }));
     return { title: 'Sponsor Toolkit', html: `
       ${heading({ title: 'Sponsor Toolkit', intro: 'Reading, questions and practical exercises for working the Steps together.' })}
-      <div class="card-grid toolkit-grid">
-        ${spark && content.meetingSpark ? card({ href: `#/${spark.id}`, title: spark.name, symbol: spark.icon,
-          tone: 'amber', description: 'Pick a meeting topic and time shares.' }) : ''}
-        ${inventory}
-        ${content.toolkitGroups.map(group => card({ ...group, href: `#/toolkit/${group.id}`, symbol: group.icon })).join('')}
+      ${steps ? `<section class="toolkit-feature" aria-labelledby="toolkit-steps-title">
+        ${badge(steps.icon, steps.tone)}
+        <div>
+          <h2 id="toolkit-steps-title">${escape(steps.title)}</h2>
+          <p>${escape(bookmarkTitle || steps.description)}</p>
+          <div class="actions">
+            ${bookmarkTitle ? `<a class="button" href="#/${escape(bookmark)}">Resume step work ${icon('arrow')}</a>` : ''}
+            <a class="button${bookmarkTitle ? ' secondary' : ''}" href="#/toolkit/steps">Browse all steps</a>
+          </div>
+        </div>
+      </section>` : ''}
+      <div class="toolkit-groups">
+        <section aria-labelledby="toolkit-work-title">
+          <h2 id="toolkit-work-title">Step work resources</h2>
+          ${toolkitRows([inventory, ...groups.filter(group => workGroups.includes(group.id)).map(group => group.link)])}
+        </section>
+        <section aria-labelledby="toolkit-sponsor-title">
+          <h2 id="toolkit-sponsor-title">Sponsorship and meetings</h2>
+          ${toolkitRows([...groups.filter(group => !workGroups.includes(group.id)).map(group => group.link),
+            spark && content.meetingSpark ? card({ href: `#/${spark.id}`, title: spark.name, symbol: spark.icon,
+              tone: 'amber', description: 'Pick a meeting topic and time shares.' }) : ''].filter(Boolean))}
+        </section>
       </div>` };
   }
 

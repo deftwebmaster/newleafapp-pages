@@ -14,7 +14,7 @@ export const config = Object.freeze({
     mark: './assets/images/voidhaze-mark.webp', logo: './assets/images/voidhaze-crest.webp' }),
   deployment: 'https://newleafapp.org/',
   version: '1.9.3',
-  themeColor: { light: '#f8f7ef', dark: '#151e19' },
+  themeColor: { light: '#f8f7ef', dark: '#24312b' },
 });
 
 export function shareURL(route) {
