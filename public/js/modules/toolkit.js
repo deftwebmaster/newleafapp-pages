@@ -9,6 +9,11 @@ import { sponsorCheckin, sponsorConversationCards } from './sponsor-checkin.js';
 const itemSets = { steps: 'steps', readings: 'readings', worksheets: 'worksheets', printables: 'worksheets' };
 const symbols = { steps: 'leaf', worksheets: 'file', printables: 'print', readings: 'book' };
 
+function groupItems(content, groupId) {
+  const collection = itemSets[groupId];
+  return collection ? content[collection] : content.resources.filter(item => item.category === groupId);
+}
+
 export function toolkitItem(content, id) {
   for (const [group, key] of Object.entries(itemSets)) {
     const item = find(content[key], id);
@@ -58,8 +63,16 @@ export function toolkit({ content, parts, registry, state }) {
     const bookmark = state.preferences.stepBookmark;
     const bookmarkTitle = stepBookmarkTitle(content, bookmark);
     const workGroups = ['readings', 'worksheets', 'printables'];
-    const groups = content.toolkitGroups.filter(group => group.id !== 'steps').map(group => ({ id: group.id,
-      link: card({ ...group, href: `#/toolkit/${group.id}`, symbol: group.icon }) }));
+    const groups = content.toolkitGroups.filter(group => group.id !== 'steps').map(group => {
+      const items = groupItems(content, group.id);
+      const directResource = !itemSets[group.id] && items.length === 1 ? items[0] : null;
+      const path = directResource ? `${group.id}/${directResource.id}` : group.id;
+      return { id: group.id, link: card({
+        title: directResource?.title ?? group.title,
+        description: directResource?.intro ?? group.description,
+        href: `#/toolkit/${path}`, symbol: group.icon, tone: group.tone,
+      }) };
+    });
     return { title: 'Sponsor Toolkit', html: `
       ${heading({ title: 'Sponsor Toolkit', intro: 'Reading, questions and practical exercises for working the Steps together.' })}
       ${steps ? `<section class="toolkit-feature" aria-labelledby="toolkit-steps-title">
@@ -90,7 +103,7 @@ export function toolkit({ content, parts, registry, state }) {
   const [groupId, id, action] = parts;
   const group = find(content.toolkitGroups, groupId);
   if (!group || parts.length > 3) return null;
-  const items = itemSets[groupId] ? content[itemSets[groupId]] : content.resources.filter(resource => resource.category === groupId);
+  const items = groupItems(content, groupId);
 
   if (!id) {
     return { title: group.title, html: `
@@ -144,7 +157,9 @@ export function toolkit({ content, parts, registry, state }) {
     body += readingSection('Related resources', resourceLinks(item.related, content));
   }
 
+  const back = !itemSets[groupId] && items.length === 1 ? { back: '#/toolkit', backLabel: 'Sponsor Toolkit' } :
+    { back: `#/toolkit/${groupId}`, backLabel: group.title };
   return { title, shareTitle: title, html: `<article class="reading ${item.fields ? 'worksheet' : ''}">
     ${heading({ title, intro: item.intro, kicker: item.step ? `Step ${item.step}` : '',
-      back: `#/toolkit/${groupId}`, backLabel: group.title })}${controls}${body}</article>` };
+      ...back })}${controls}${body}</article>` };
 }
