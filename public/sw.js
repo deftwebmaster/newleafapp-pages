@@ -1,5 +1,5 @@
 // Increment CACHE_VERSION for each deployed change to an app shell file or the content.
-const CACHE_VERSION = '1.9.3-11';
+const CACHE_VERSION = '1.9.3-14';
 const scope = self.registration.scope;
 const prefix = `daymark:${scope}:`;
 const cacheName = prefix + CACHE_VERSION;
@@ -7,15 +7,15 @@ const shell = [
   '', 'offline.html', 'manifest.webmanifest', 'css/app.css',
   'assets/icons/newleaf-favicon-64.png', 'assets/icons/newleaf-192.png', 'assets/icons/newleaf-512.png',
   'assets/icons/newleaf-maskable-512.png', 'assets/icons/newleaf-apple-180.png', 'assets/images/daybreak.jpg',
-  'assets/images/steponeart-logo.webp', 'assets/images/voidhaze-crest.webp', 'assets/images/voidhaze-mark.webp', 'assets/images/steponeart-artwork.webp', 'assets/images/grain.svg',
-  'assets/images/newleaf-qr.png', 'assets/images/manicwebmaster-logo.webp',
+  'assets/images/steponeart-logo.webp', 'assets/images/manicwebmaster-crest.webp', 'assets/images/steponeart-artwork.webp', 'assets/images/grain.svg',
+  'assets/images/newleaf-qr.png',
   'assets/fonts/fraunces-latin-full-normal.woff2', 'assets/fonts/fraunces-latin-full-italic.woff2',
   'js/theme.js', 'js/config.js', 'js/app.js', 'js/registry.js', 'js/analytics.js',
   'js/core/content.js', 'js/core/dates.js', 'js/core/growth.js', 'js/core/storage.js', 'js/core/backup.js', 'js/core/ui.js',
   'js/core/files.js', 'js/core/passcode.js', 'js/core/vault.js',
   'js/modules/today.js', 'js/modules/prayers.js', 'js/modules/recovery.js',
   'js/modules/toolkit.js', 'js/modules/settings.js', 'js/modules/meeting-spark.js',
-  'js/modules/sponsor-checkin.js',
+  'js/modules/sponsor-checkin.js', 'js/modules/creators.js',
   'js/modules/share-timer.js', 'js/modules/breathe.js', 'js/modules/journal.js', 'js/modules/milestone-card.js',
   'js/modules/step-four.js', 'js/modules/privacy-lock.js', 'js/modules/reminders.js',
   'js/modules/urge-surf.js', 'js/modules/checkin.js', 'js/modules/meetings.js', 'js/modules/amends.js',

@@ -3,6 +3,7 @@ import { dailyIndex, daypart, durationLabel, formatDate, periodDays, sobriety, t
 import { canEncrypt } from '../core/backup.js';
 import { growthMark, leafFall } from '../core/growth.js';
 import { canRead } from './prayers.js';
+import { creatorsSection } from './creators.js';
 import { milestoneCardSection, mountMilestoneCard } from './milestone-card.js';
 import { stepBookmarkTitle } from './toolkit.js';
 import { badge, card, escape, heading, icon, sponsorActions } from '../core/ui.js';
@@ -139,7 +140,7 @@ export function home({ state, content, registry, parts }) {
             <img src="${escape(config.organizationLogo)}" alt="${escape(config.organization)} crest" width="640" height="640">
           </span>
           <span class="hero-seal hero-seal-partner">
-            <img src="${escape(config.partner.mark)}" alt="${escape(config.partner.name)} crest" width="640" height="640">
+            <img src="${escape(config.partner.crest)}" alt="${escape(config.partner.name)} crest" width="960" height="960">
           </span>
         </span>
       </div>
@@ -178,6 +179,7 @@ export function home({ state, content, registry, parts }) {
         ...feature.home, href: `#/${feature.id}`, symbol: feature.icon,
       })).join('')}</div>
     </section>
+    ${creatorsSection()}
     ${state.preferences.onboarding ? '' : `<section class="welcome panel">
       <div><h2>Make it yours</h2><p>Choose a theme, prayer language and an optional sobriety date.</p></div>
       <div class="actions"><button class="button secondary" data-action="setup">Set up ${escape(config.name)}</button>

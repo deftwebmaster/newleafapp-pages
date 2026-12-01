@@ -8,10 +8,8 @@ export const config = Object.freeze({
   // Used for link previews (index.html) and the Share Newleaf button.
   shareTitle: 'Newleaf · A free, private recovery companion',
   site: 'https://steponeart24.com/',
-  // The compact vh crest appears on Today, and the full crest appears on About Newleaf.
-  partner: Object.freeze({ name: 'voidhaze', person: 'Matt Livingston', site: 'https://voidhaze.com/',
-    designSite: 'https://manicwebmaster.com/',
-    mark: './assets/images/voidhaze-mark.webp', logo: './assets/images/voidhaze-crest.webp' }),
+  partner: Object.freeze({ name: 'ManicWebmaster', person: 'Matt Livingston', site: 'https://manicwebmaster.com/',
+    crest: './assets/images/manicwebmaster-crest.webp' }),
   deployment: 'https://newleafapp.org/',
   version: '1.9.3',
   themeColor: { light: '#f8f7ef', dark: '#24312b' },

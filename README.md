@@ -2,7 +2,7 @@
 
 Newleaf is a browser-local recovery companion for sobriety milestones, prayer, morning and evening reflection, difficult moments, and Twelve Step sponsorship. It runs from static files and works offline after its first successful online load.
 
-Newleaf is a partnership between John Hyder ([StepOneArt](https://steponeart24.com/)) and Matt Livingston ([voidhaze](https://voidhaze.com/)), who leads its design and development.
+Newleaf is a partnership between John Hyder ([StepOneArt](https://steponeart24.com/)) and Matt Livingston ([ManicWebmaster](https://manicwebmaster.com/)), who leads its design and development.
 
 ## Run locally
 
@@ -59,7 +59,7 @@ Production is configured for [newleafapp.org](https://newleafapp.org/) with the 
 
 ## Branding and versions
 
-Change in-app branding, the StepOneArt logo and artwork, the voidhaze marks (`partner.mark` for the Today hero, `partner.logo` for the About voidhaze page), and the deployment URL in `public/js/config.js`. Change surface colors and type in `public/css/app.css`. When rebranding, sync the browser-facing manifest, initial HTML metadata, offline title, and icon files. Keep the manifest ID and app scope stable for existing installs. The app uses the current host for preview links and the configured base URL on the production origin.
+Change in-app branding, the StepOneArt logo and artwork, the ManicWebmaster crest (`partner.crest` on Today and About Newleaf), and the deployment URL in `public/js/config.js`. Change surface colors and type in `public/css/app.css`. When rebranding, sync the browser-facing manifest, initial HTML metadata, offline title, and icon files. Keep the manifest ID and app scope stable for existing installs. The app uses the current host for preview links and the configured base URL on the production origin.
 
 Update `config.version` for an app release and `library.json`’s `version` for a content release. Increment `CACHE_VERSION` in `sw.js` whenever any precached file changes, even for content-only releases. Increment database and backup schemas only for data format changes and provide explicit migration code.
 

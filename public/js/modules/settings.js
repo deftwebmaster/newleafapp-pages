@@ -3,6 +3,7 @@ import { find } from '../core/content.js';
 import { formatDate } from '../core/dates.js';
 import { canEncrypt } from '../core/backup.js';
 import { badge, card, escape, external, heading, icon, readingSection, telHref } from '../core/ui.js';
+import { creatorsSection } from './creators.js';
 import { toolkitItem, toolkitTitle } from './toolkit.js';
 import { lockSection } from './privacy-lock.js';
 
@@ -38,7 +39,8 @@ export function more({ parts }) {
       ['privacy', 'Privacy', 'See what the app stores on your device.', 'lock'],
       ['about', aboutTitle, 'Meet the partners behind the app.', 'people'],
     ].map(([id, title, description, symbol]) => card({ href: `#/${id}`, title, description, symbol })).join('')}
-    ${card({ dialogAction: 'share-qr', title: 'Share by QR code', description: 'Let someone scan to open Newleaf.', symbol: 'qr' })}</div>` };
+    ${card({ dialogAction: 'share-qr', title: 'Share by QR code', description: 'Let someone scan to open Newleaf.', symbol: 'qr' })}</div>
+    ${creatorsSection({ divider: true })}` };
 }
 
 export function favorites({ parts, content, state }) {
@@ -178,14 +180,13 @@ export function about({ parts }) {
     </section>
     <section class="reading-section about-mission">
       <a class="about-seal-link" href="${escape(partner.site)}" rel="noreferrer" aria-label="Visit ${escape(partner.name)}">
-        <img class="organization-seal partner-seal" src="${escape(partner.mark)}" width="640" height="640"
-          alt="${escape(partner.name)} monogram over a mountain landscape and purple moon.">
+        <img class="organization-seal" src="${escape(partner.crest)}" width="960" height="960"
+          alt="${escape(partner.name)} crest with a code monkey in green sunglasses.">
       </a>
       <div class="about-mission-copy">
         <h2>${escape(partner.name)}</h2>
-        <p>${escape(partner.name)} is ${escape(partner.person)}’s main project site.</p>
-        <div class="actions">${external(partner.site, `Visit ${partner.name}`)}
-          ${external(partner.designSite, 'Hire Matt for app or web design')}</div>
+        <p>${escape(partner.person)} offers app and web design through ${escape(partner.name)}.</p>
+        ${external(partner.site, 'Hire Matt for app or web design')}
       </div>
     </section>
     ${readingSection('How Newleaf is built', `<p>${escape(config.name)} keeps your recovery information on your device. There are no accounts or ads, and it works offline once it has loaded.</p>
@@ -197,12 +198,9 @@ export function about({ parts }) {
         <img src="${escape(config.organizationArtwork)}" width="1080" height="1080" loading="lazy"
           alt="${escape(config.organization)} emblem surrounded by illustrated portraits and mountain landscapes.">
       </a>
-      <a class="about-voidhaze-artwork" href="${escape(partner.site)}" rel="noreferrer" aria-label="Visit ${escape(partner.name)}">
-        <img src="${escape(partner.logo)}" width="640" height="640" loading="lazy"
-          alt="${escape(partner.name)} crest with a hooded figure, mountains and a purple full moon above the wordmark.">
-      </a>
-      <a class="about-design-logo" href="${escape(partner.designSite)}" rel="noreferrer" aria-label="Visit ManicWebmaster for app or web design">
-        <img src="./assets/images/manicwebmaster-logo.webp" width="384" height="256" loading="lazy" alt="ManicWebmaster logo">
+      <a href="${escape(partner.site)}" rel="noreferrer" aria-label="Visit ${escape(partner.name)}">
+        <img src="${escape(partner.crest)}" width="960" height="960" loading="lazy"
+          alt="${escape(partner.name)} crest with a code monkey in green sunglasses.">
       </a>
     </div>
     </article>` };
