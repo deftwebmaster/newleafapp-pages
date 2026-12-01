@@ -14,18 +14,20 @@ export default {
     const analyticsStorage = request.cf?.country === 'US' && request.headers.get('Sec-GPC') !== '1'
       ? 'granted' : 'denied';
     const nonce = crypto.randomUUID();
-    const config = {
-      send_page_view: false,
+    const page = {
       page_location: `${appOrigin}/`,
       page_title: 'Newleaf',
       page_referrer: '',
+      campaign_source: source,
+      campaign_medium: medium,
+    };
+    const config = {
+      send_page_view: false,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
       cookie_domain: 'none',
       cookie_expires: 90 * 24 * 60 * 60,
       cookie_update: false,
-      campaign_source: source,
-      campaign_medium: medium,
     };
 
     return new Response(`<!doctype html>
@@ -42,10 +44,11 @@ export default {
       ad_user_data: 'denied',
       ad_personalization: 'denied',
     });
+    gtag('set', ${JSON.stringify(page)});
     gtag('set', 'ads_data_redaction', true);
     gtag('js', new Date());
     gtag('config', '${measurementId}', ${JSON.stringify(config)});
-    gtag('event', 'page_view');
+    gtag('event', 'page_view', ${JSON.stringify(page)});
 
     const tag = document.createElement('script');
     tag.async = true;
