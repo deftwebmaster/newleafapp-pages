@@ -2,11 +2,17 @@
 
 ## Static app and navigation
 
-`public/` is both the source for the browser and the deployment output. A static host serves the entry point, CSS, native JavaScript modules, JSON, images, and the manifest. Server endpoints and runtime dependencies are unnecessary.
+`public/` is both the source for the browser and the deployment output. A static host serves the entry point, CSS, native JavaScript modules, JSON, images, and the manifest. Recovery features run without server endpoints or runtime dependencies.
 
 The registry maps an ID to a renderer, label, icon, navigation group, enabled status, and optional Today card. Routes use `#/<feature>/<optional segments>`; a hash change re-renders the current module and moves keyboard focus to the main landmark. Browser Back and Forward retain route history. For a new module, export a renderer that accepts the context and returns `{ title, html }` for a known route or `null` for an unknown one. Add `shareTitle` to a detail with a public share button. Use the existing UI helpers to escape display text and build links, cards and reading sections.
 
 The browser requests the app shell for each direct link. Fragments remain in the browser, including for difficult-moment screens. Browser history can retain those fragments. There is no app-level history of situation visits, and requests contain no personal recovery information. Shared routes identify resources. The preview shares its actual origin, and the configured production origin can supply a canonical base.
+
+## Site analytics
+
+The online production app embeds a sandboxed frame from `metrics.newleafapp.org` once per document load. The separate Cloudflare Worker `newleaf-analytics` serves the frame from `edge/analytics-worker.js`. Deploy that module with its shared import in `public/js/core/analytics-source.js` when the Worker changes. Cloudflare Pages only deploys `public/`.
+
+The frame sends a GA4 page view for the Newleaf homepage with a fixed referral label when available. It has separate browser storage and receives no app route, recovery data, raw referrer, or arbitrary campaign values. The Worker enables host-only 90-day analytics cookies for U.S. requests without Global Privacy Control. Other requests use GA4 cookieless signals. Advertising consent and personalization are disabled.
 
 ## Data
 
