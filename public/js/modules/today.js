@@ -5,6 +5,8 @@ import { growthMark, leafFall } from '../core/growth.js';
 import { canRead } from './prayers.js';
 import { creatorsSection } from './creators.js';
 import { milestoneCardSection, mountMilestoneCard } from './milestone-card.js';
+import { principleTodaySection } from './principles.js';
+import { sponseeSummary } from './sponsees.js';
 import { stepBookmarkTitle } from './toolkit.js';
 import { badge, card, escape, heading, icon, sponsorActions } from '../core/ui.js';
 
@@ -154,14 +156,17 @@ export function home({ state, content, registry, parts }) {
       ${card({ href: '#/check-in', title: 'Daily check-in', symbol: checkinPinned ? 'pin' : 'pulse', tone: 'sage', done: checkinDone,
         description: checkinDone ? 'You checked in today.' : 'Mood and cravings', label: checkinPinned ? 'Pinned shortcut' : '' })}
     </div>
-    ${state.sponsor || newcomer ? `<div class="today-support card-grid">
+    ${state.sponsor || newcomer || state.preferences.sponsorMode ? `<div class="today-support card-grid">
       ${state.sponsor ? `<div class="sponsor-strip">${badge('phone', 'clay')}
         <span class="card-copy"><strong>${escape(state.sponsor.name || 'Your sponsor')}</strong><span>One call away.</span></span>
         <span class="actions">${sponsorActions(state.sponsor, { compact: true })}</span></div>` : ''}
       ${newcomer ? card({ ...newcomer.home, href: `#/${newcomer.id}`, symbol: newcomer.icon }) : ''}
+      ${state.preferences.sponsorMode ? card({ href: '#/sponsees', title: 'Your sponsees', symbol: 'people', tone: 'clay',
+        label: 'Sponsor mode', description: sponseeSummary(state) }) : ''}
     </div>` : ''}
     ${pinnedShortcut(state, content)}
     ${backupReminder(state)}
+    ${principleTodaySection(content)}
     ${prayerOfTheDay(content, state, today())}
     <section class="home-section" aria-labelledby="daily-title">
       <h2 id="daily-title">Daily practice</h2>

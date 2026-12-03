@@ -2,9 +2,11 @@
   "name": "newleaf",
   "private": true,
   "type": "module",
-  "description": "Newleaf ships as static files from public/. There is no build step. This file only runs the tests.",
+  "description": "Newleaf ships as static files from public/. There is no build step. This file runs the tests and regenerates the static guide pages.",
   "scripts": {
-    "test": "node --test \"tests/*.test.js\""
+    "start": "node scripts/serve.mjs",
+    "test": "node --test \"tests/*.test.js\"",
+    "build:site": "node scripts/build-site.mjs"
   },
   "engines": {
     "node": ">=20"

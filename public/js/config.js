@@ -11,7 +11,10 @@ export const config = Object.freeze({
   partner: Object.freeze({ name: 'ManicWebmaster', person: 'Matt Livingston', site: 'https://manicwebmaster.com/',
     crest: './assets/images/manicwebmaster-crest.webp' }),
   deployment: 'https://newleafapp.org/',
-  version: '1.9.3',
+  // Reminder notifications are sent by the newleaf-push Worker (edge/push).
+  push: Object.freeze({ endpoint: 'https://push.newleafapp.org',
+    vapidPublicKey: 'BLTyx3UMMNla9rdKpe1gy5byQRIxOMiQ1eBvf8t06MZi1tjTqbML9R1qOOV2VSngcYxJDtZTGY2Y87nyjupi4eU' }),
+  version: '2.0.0',
   themeColor: { light: '#f8f7ef', dark: '#24312b' },
 });
 

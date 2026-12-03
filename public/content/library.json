@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.7.1",
+  "version": "1.8.0",
   "prayerCategories": {
     "daily-practice": "Daily Practice",
     "step-prayers": "Step Prayers",
@@ -431,6 +431,10 @@
           "Formats vary. You may hear a reading, a speaker, or a discussion. You’re welcome to listen and share only if you want to. Afterward, you can ask the person leading the meeting which group they recommend for someone new."
         ],
         "links": [
+          {
+            "href": "#/meetings/find",
+            "label": "Find a meeting near you"
+          },
           {
             "href": "https://www.aa.org/find-aa",
             "label": "Find A.A. Near You"
@@ -2366,5 +2370,393 @@
         ]
       }
     ]
-  }
+  },
+  "principles": [
+    {
+      "id": "honesty",
+      "title": "Honesty",
+      "step": 1,
+      "summary": "Telling the truth, starting with ourselves.",
+      "reflection": [
+        "Recovery begins when we stop arguing with what is true. Honesty isn’t a confession of everything at once. It’s a habit of saying what is real, a little more often, to ourselves and to someone we trust.",
+        "Small truths count. Saying “I’m tired” or “I don’t know” keeps the door open for bigger ones."
+      ],
+      "practice": "Notice one moment today when you’re tempted to shade the truth. Say the plain version instead.",
+      "question": "Where did I tell the truth today when it would have been easier not to?"
+    },
+    {
+      "id": "hope",
+      "title": "Hope",
+      "step": 2,
+      "summary": "Believing things can be different.",
+      "reflection": [
+        "Hope doesn’t need proof. It often starts by borrowing it from people who have been where we are and are doing better now.",
+        "We don’t have to feel hopeful to act hopefully. Showing up is a way of practicing hope before we feel it."
+      ],
+      "practice": "Listen for one story today, at a meeting or in a call, of someone who got through something hard.",
+      "question": "What is one thing that is better now than it was a year ago?"
+    },
+    {
+      "id": "faith",
+      "title": "Faith",
+      "step": 3,
+      "summary": "Trusting a direction we can’t fully see yet.",
+      "reflection": [
+        "Faith in recovery can be very practical. We rely on something beyond our own thinking, whether that is a Higher Power, a group, or a set of principles that has worked for others.",
+        "Faith grows with use. Each time we act on it and come through, it gets a little easier to trust."
+      ],
+      "practice": "Take one next step today without needing to know how the whole thing works out.",
+      "question": "What am I trying to control that I could hand over today?"
+    },
+    {
+      "id": "courage",
+      "title": "Courage",
+      "step": 4,
+      "summary": "Doing the right thing while still afraid.",
+      "reflection": [
+        "Courage isn’t the absence of fear. It’s deciding that fear doesn’t get the final vote.",
+        "Looking honestly at our own part takes courage, and so does asking for help, setting a boundary, or making a call we’ve been putting off."
+      ],
+      "practice": "Do one thing you’ve been avoiding because it feels uncomfortable, then tell someone you did it.",
+      "question": "What would I do today if fear weren’t deciding for me?"
+    },
+    {
+      "id": "integrity",
+      "title": "Integrity",
+      "step": 5,
+      "summary": "Being the same person in private and in public.",
+      "reflection": [
+        "Integrity is when our actions match our values, even when no one is watching. It brings a kind of peace that hiding never does.",
+        "When we fall short, integrity means owning it quickly instead of building a story around it."
+      ],
+      "practice": "Keep one small promise today exactly as you made it.",
+      "question": "Where did my actions match what I say I believe?"
+    },
+    {
+      "id": "willingness",
+      "title": "Willingness",
+      "step": 6,
+      "summary": "Being open to change, even a little.",
+      "reflection": [
+        "Willingness is often the smallest thing we can offer, and it’s usually enough. We don’t have to want to change everything. We only have to be willing to be willing.",
+        "Resistance is normal. Willingness is choosing to stay in the conversation anyway."
+      ],
+      "practice": "Try one suggestion today that you’ve been resisting, just once, as an experiment.",
+      "question": "What am I not yet willing to let go of, and what would help me get there?"
+    },
+    {
+      "id": "humility",
+      "title": "Humility",
+      "step": 7,
+      "summary": "Seeing ourselves clearly, no bigger and no smaller.",
+      "reflection": [
+        "Humility isn’t thinking less of ourselves. It’s an honest sense of our size: gifted and limited, like everyone else.",
+        "A humble person can ask for help, learn from anyone, and admit a mistake without falling apart."
+      ],
+      "practice": "Ask someone for help or advice today on something you’d usually handle alone.",
+      "question": "Where did I try to be more, or less, than I really am?"
+    },
+    {
+      "id": "love",
+      "title": "Love",
+      "step": 8,
+      "summary": "Wanting good things for others, in action.",
+      "reflection": [
+        "In recovery, love is often quiet and practical: a call returned, a ride offered, a resentment set down for the sake of a relationship.",
+        "Love also includes ourselves. Treating our own needs with care makes us more available to others."
+      ],
+      "practice": "Do one kind thing today for someone without mentioning it.",
+      "question": "Who could use a little more patience or kindness from me?"
+    },
+    {
+      "id": "justice",
+      "title": "Justice",
+      "step": 9,
+      "summary": "Setting things right where we can.",
+      "reflection": [
+        "Justice in recovery means taking responsibility for the harm we’ve done and repairing what we can, without causing new harm in the process.",
+        "It’s not about punishing ourselves. It’s about restoring fairness and trust, one relationship at a time."
+      ],
+      "practice": "Settle one small debt today, whether it’s money, an apology, or a task you owe someone.",
+      "question": "Is there anything I owe that I’ve been avoiding?"
+    },
+    {
+      "id": "perseverance",
+      "title": "Perseverance",
+      "step": 10,
+      "summary": "Keeping going, one day at a time.",
+      "reflection": [
+        "Recovery is built from ordinary days strung together. Perseverance is coming back to the basics when they feel boring or when progress is hard to see.",
+        "Starting over isn’t failure. It’s perseverance too."
+      ],
+      "practice": "Do today’s basics even if you don’t feel like it: a prayer, a call, a meeting, or a few honest lines.",
+      "question": "What helped me keep going today?"
+    },
+    {
+      "id": "spiritual-awareness",
+      "title": "Spiritual awareness",
+      "step": 11,
+      "summary": "Making room to listen.",
+      "reflection": [
+        "Spiritual awareness grows in pauses. A few quiet minutes can show us what we’re carrying and what we need.",
+        "It can look like prayer, meditation, a walk, or noticing a moment of beauty. What matters is the habit of paying attention."
+      ],
+      "practice": "Take three quiet minutes today with no phone, and notice what comes up.",
+      "question": "When today did I feel connected to something beyond myself?"
+    },
+    {
+      "id": "service",
+      "title": "Service",
+      "step": 12,
+      "summary": "Giving away what we’ve been given.",
+      "reflection": [
+        "Service gets us out of our own heads. Making coffee, greeting a newcomer, or listening to someone’s story reminds us that we belong.",
+        "We keep what we have by giving it away."
+      ],
+      "practice": "Offer one act of service today, at a meeting or anywhere else.",
+      "question": "How was I useful to someone today?"
+    },
+    {
+      "id": "acceptance",
+      "title": "Acceptance",
+      "summary": "Starting from what is real.",
+      "reflection": [
+        "Acceptance doesn’t mean liking something or approving of it. It means we stop fighting reality long enough to decide what to do next.",
+        "Many of us find that acceptance is where peace begins and change becomes possible."
+      ],
+      "practice": "Name one thing you can’t change today. Then name one thing you can.",
+      "question": "What am I resisting that I could accept, just for today?"
+    },
+    {
+      "id": "gratitude",
+      "title": "Gratitude",
+      "summary": "Noticing what is already good.",
+      "reflection": [
+        "Gratitude shifts our attention. On hard days, it can be as simple as a warm drink, a text from a friend, or another day sober.",
+        "A grateful heart has a harder time staying resentful."
+      ],
+      "practice": "Write down three things you’re grateful for, and send one of them to someone.",
+      "question": "What small thing made today a little better?"
+    },
+    {
+      "id": "patience",
+      "title": "Patience",
+      "summary": "Letting things take the time they take.",
+      "reflection": [
+        "Healing rarely runs on our schedule. Patience lets relationships, health, and trust rebuild at their own pace.",
+        "Patience with others often starts with patience with ourselves."
+      ],
+      "practice": "When you feel rushed today, take one slow breath before you answer or act.",
+      "question": "Where am I demanding results I can’t control?"
+    },
+    {
+      "id": "open-mindedness",
+      "title": "Open-mindedness",
+      "summary": "Being willing to learn something new.",
+      "reflection": [
+        "Our best thinking got us only so far. Open-mindedness lets us hear ideas that don’t fit what we already believe.",
+        "We don’t have to agree with everything. We only have to listen long enough to find what helps."
+      ],
+      "practice": "Listen today to someone you usually disagree with, and look for one thing they get right.",
+      "question": "What have I been sure about that might deserve a second look?"
+    },
+    {
+      "id": "trust",
+      "title": "Trust",
+      "summary": "Letting others in again.",
+      "reflection": [
+        "Trust is rebuilt slowly, by showing up and being honest. It works in both directions: earning it, and offering it to people who have shown they are safe.",
+        "We can trust carefully. Trust doesn’t mean ignoring red flags."
+      ],
+      "practice": "Share one honest thing with your sponsor or a trusted friend today.",
+      "question": "Who has earned my trust, and have I let them know?"
+    },
+    {
+      "id": "forgiveness",
+      "title": "Forgiveness",
+      "summary": "Setting down what we’ve been carrying.",
+      "reflection": [
+        "Forgiveness doesn’t excuse harm or require reconnecting with someone unsafe. It means we stop letting an old injury run our lives.",
+        "Sometimes the hardest person to forgive is ourselves. Recovery makes room for that too."
+      ],
+      "practice": "Name one resentment, and say a short prayer or wish for that person’s well-being.",
+      "question": "What would change if I let go of one grudge?"
+    },
+    {
+      "id": "responsibility",
+      "title": "Responsibility",
+      "summary": "Owning our part.",
+      "reflection": [
+        "Responsibility means looking at our side of the street. It frees us from waiting for others to change before we can feel better.",
+        "Taking responsibility is not the same as taking blame for what others chose."
+      ],
+      "practice": "When something goes wrong today, ask first: what part of this is mine?",
+      "question": "Where can I take responsibility today without taking on what isn’t mine?"
+    },
+    {
+      "id": "compassion",
+      "title": "Compassion",
+      "summary": "Meeting pain with kindness.",
+      "reflection": [
+        "Everyone we meet is carrying something. Compassion lets us respond to that instead of to the behavior on the surface.",
+        "Compassion for ourselves isn’t letting ourselves off the hook. It’s speaking to ourselves the way a good sponsor would."
+      ],
+      "practice": "Speak to yourself today the way you’d speak to a newcomer who is struggling.",
+      "question": "Who did I judge today, and what might they be going through?"
+    },
+    {
+      "id": "surrender",
+      "title": "Surrender",
+      "summary": "Letting go of the fight.",
+      "reflection": [
+        "Surrender in recovery is not defeat. It’s the moment we stop fighting a battle we can’t win and join a different side.",
+        "Surrender is often daily. We set something down, pick it back up, and set it down again."
+      ],
+      "practice": "When you notice yourself trying to force an outcome, pause and say: “I can let this go for now.”",
+      "question": "What battle am I still fighting alone?"
+    },
+    {
+      "id": "self-discipline",
+      "title": "Self-discipline",
+      "summary": "Doing what helps, even when we don’t feel like it.",
+      "reflection": [
+        "Feelings come and go. Self-discipline keeps us doing the things that keep us well: sleep, meals, meetings, calls, prayer.",
+        "Discipline in recovery is a form of self-respect."
+      ],
+      "practice": "Choose one healthy routine and do it at the same time today, no negotiating.",
+      "question": "What routine has been keeping me steady?"
+    },
+    {
+      "id": "generosity",
+      "title": "Generosity",
+      "summary": "Sharing time, attention and experience.",
+      "reflection": [
+        "Generosity isn’t only about money. Time, attention and honest experience are some of the most valuable things we can give.",
+        "When we give freely, we discover we have more than we thought."
+      ],
+      "practice": "Give someone your full attention today for five minutes, without checking your phone.",
+      "question": "What do I have that someone else might need?"
+    },
+    {
+      "id": "kindness",
+      "title": "Kindness",
+      "summary": "Small, ordinary care.",
+      "reflection": [
+        "Kindness is often small: holding a door, saying thank you, giving the benefit of the doubt.",
+        "Small kindnesses add up, and they change how we feel about ourselves too."
+      ],
+      "practice": "Look for three chances today to be a little kinder than you need to be.",
+      "question": "What kindness did someone show me today?"
+    },
+    {
+      "id": "self-honesty",
+      "title": "Self-honesty",
+      "summary": "Not fooling ourselves.",
+      "reflection": [
+        "The stories we tell ourselves are the hardest to question. Self-honesty means checking our motives and noticing old patterns as they return.",
+        "Talking things through with another person helps. It’s hard to see our own blind spots alone."
+      ],
+      "practice": "Before a decision today, ask yourself: what is my real reason?",
+      "question": "What story did I tell myself today that may not be the whole truth?"
+    },
+    {
+      "id": "unity",
+      "title": "Unity",
+      "summary": "We do together what we couldn’t do alone.",
+      "reflection": [
+        "Unity reminds us that we are part of something larger. Our differences matter less than our common purpose.",
+        "Every meeting, call and shared story strengthens the thread that holds us together."
+      ],
+      "practice": "Reach out today to someone in your recovery community you haven’t talked to in a while.",
+      "question": "Where did I feel part of something today?"
+    },
+    {
+      "id": "anonymity",
+      "title": "Anonymity",
+      "summary": "Principles before personalities.",
+      "reflection": [
+        "Anonymity protects people, and it also keeps the focus on the message instead of the messenger.",
+        "It invites a kind of humility: we are all equals in recovery, whatever our time or story."
+      ],
+      "practice": "Respect someone’s privacy today. Keep what you hear at a meeting at the meeting.",
+      "question": "Where did I put a principle ahead of my opinion about a person?"
+    },
+    {
+      "id": "simplicity",
+      "title": "Simplicity",
+      "summary": "Keeping it simple.",
+      "reflection": [
+        "Our minds can make anything complicated. Simplicity brings us back to the next right thing.",
+        "Most days, recovery is simple: don’t drink or use, go to meetings, ask for help, help someone else."
+      ],
+      "practice": "When today feels complicated, ask: what is the next right thing?",
+      "question": "What have I been overcomplicating?"
+    },
+    {
+      "id": "tolerance",
+      "title": "Tolerance",
+      "summary": "Living and letting live.",
+      "reflection": [
+        "Tolerance lets us share rooms and lives with people who think and act differently from us. It isn’t the same as accepting harm.",
+        "We have enough to work on in our own lives without managing everyone else’s."
+      ],
+      "practice": "Let one small difference go today without comment.",
+      "question": "Whose way of doing things did I try to correct today?"
+    },
+    {
+      "id": "showing-up",
+      "title": "Showing up",
+      "summary": "Presence is a practice.",
+      "reflection": [
+        "Sometimes the most spiritual thing we can do is be where we said we would be. Showing up builds trust and keeps us connected.",
+        "We don’t have to show up perfectly. We only have to show up."
+      ],
+      "practice": "Be on time for one commitment today, and stay present while you’re there.",
+      "question": "Where did I show up today, even when it was hard?"
+    }
+  ],
+  "meetingFinders": [
+    {
+      "id": "aa-local",
+      "title": "A.A. meetings near you",
+      "description": "Find local A.A. offices and meeting lists.",
+      "url": "https://www.aa.org/find-aa",
+      "fellowship": "aa"
+    },
+    {
+      "id": "aa-app",
+      "title": "Meeting Guide app",
+      "description": "A.A.’s free app lists meetings near you and online.",
+      "url": "https://www.aa.org/meeting-guide-app",
+      "fellowship": "aa"
+    },
+    {
+      "id": "aa-online",
+      "title": "Online A.A. meetings",
+      "description": "Video and phone meetings at any hour from the Online Intergroup of A.A.",
+      "url": "https://aa-intergroup.org/meetings/",
+      "fellowship": "aa"
+    },
+    {
+      "id": "na",
+      "title": "N.A. meeting search",
+      "description": "Narcotics Anonymous meetings by location.",
+      "url": "https://www.na.org/meetingsearch/",
+      "fellowship": "na"
+    },
+    {
+      "id": "smart",
+      "title": "SMART Recovery meetings",
+      "description": "In-person and online meetings using a science-based approach.",
+      "url": "https://meetings.smartrecovery.org/meetings/",
+      "fellowship": "smart"
+    },
+    {
+      "id": "al-anon",
+      "title": "Al-Anon meetings",
+      "description": "Support for families and friends of people who drink.",
+      "url": "https://al-anon.org/al-anon-meetings/find-an-al-anon-meeting/",
+      "fellowship": "al-anon"
+    }
+  ]
 }

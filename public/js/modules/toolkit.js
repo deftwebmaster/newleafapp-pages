@@ -95,7 +95,9 @@ export function toolkit({ content, parts, registry, state }) {
           <h2 id="toolkit-sponsor-title">Sponsorship and meetings</h2>
           ${toolkitRows([...groups.filter(group => !workGroups.includes(group.id)).map(group => group.link),
             spark && content.meetingSpark ? card({ href: `#/${spark.id}`, title: spark.name, symbol: spark.icon,
-              tone: 'amber', description: 'Pick a meeting topic and time shares.' }) : ''].filter(Boolean))}
+              tone: 'amber', description: 'Pick a meeting topic and time shares.' }) : '',
+            card({ href: '#/sponsees', title: 'Your sponsees', symbol: 'people', tone: 'clay',
+              description: 'Sponsor mode: track step work, milestones and check-ins privately.' })].filter(Boolean))}
         </section>
       </div>` };
   }

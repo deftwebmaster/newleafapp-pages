@@ -1,1 +1,3 @@
 .DS_Store
+edge/push/.vapid-private.jwk
+.wrangler/

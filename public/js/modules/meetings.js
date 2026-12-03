@@ -1,6 +1,6 @@
 import { formatDate, parseDate, shiftDate, today } from '../core/dates.js';
 import { limits } from '../core/storage.js';
-import { escape, external, heading, icon, readingSection } from '../core/ui.js';
+import { card, escape, external, heading, icon, readingSection } from '../core/ui.js';
 
 export const GOAL_DAYS = 90;
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -64,9 +64,43 @@ function recent(meetings) {
       <button class="button quiet" type="button" data-action="delete-meeting" data-id="${escape(meeting.id)}" aria-label="Remove ${escape(meeting.name)} on ${escape(formatDate(meeting.date))}">${icon('trash')}</button></li>`).join('')}</ol>`);
 }
 
+// Map searches run in the maps app, which uses its own location permission. Newleaf never reads the location.
+const mapSearches = Object.freeze([
+  { id: 'aa', label: 'A.A. meetings', query: 'AA meetings' },
+  { id: 'na', label: 'N.A. meetings', query: 'NA meetings' },
+  { id: 'smart', label: 'SMART Recovery', query: 'SMART Recovery meeting' },
+  { id: 'al-anon', label: 'Al-Anon', query: 'Al-Anon meeting' },
+]);
+
+export function mapSearchURL(query, apple = appleDevice()) {
+  return apple ? `https://maps.apple.com/?q=${encodeURIComponent(query)}` :
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${query} near me`)}`;
+}
+
+function appleDevice() {
+  const agent = globalThis.navigator?.userAgent ?? '';
+  return /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && (globalThis.navigator?.maxTouchPoints ?? 0) > 1);
+}
+
+function finderPage(content) {
+  const finders = content.meetingFinders ?? [];
+  return { title: 'Find a meeting', html: `<div class="reading meetings">
+    ${heading({ title: 'Find a meeting', back: '#/meetings', backLabel: 'Meetings',
+      intro: 'Look up meetings near you or online. These open in your browser or maps app. Newleaf never asks for or shares your location.' })}
+    ${readingSection('Search your map', `<p>Opens your maps app with a search near where you are. Your maps app may ask to use your location.</p>
+      <div class="actions">${mapSearches.map(search => `<a class="button secondary" href="${escape(mapSearchURL(search.query))}" rel="noreferrer">${icon('search')} ${escape(search.label)}</a>`).join('')}</div>
+      <p class="muted">Map results come from businesses and listings, and can be out of date. Check the official directories below for current times.</p>`)}
+    ${readingSection('Official meeting directories', `<ul class="plain-list finder-list">${finders.map(item => `<li>
+      <span class="card-copy"><strong>${external(item.url, item.title)}</strong><span>${escape(item.description)}</span></span></li>`).join('')}</ul>`)}
+    ${readingSection('After you go', `<p>Log the meeting to keep track and work toward 90 in 90.</p>
+      <a class="button" href="#/meetings">${icon('check')} Log a meeting</a>`)}
+    ${card({ href: '#/new-to-recovery', title: 'Going for the first time?', description: 'What to expect and how to ask about sponsorship.', symbol: 'leaf', tone: 'sage' })}
+  </div>` };
+}
+
 export function meetings({ parts, state, content }) {
+  if (parts.length === 1 && parts[0] === 'find') return finderPage(content);
   if (parts.length) return null;
-  const finder = content.references.meetings;
   return { title: 'Meetings', html: `<div class="reading meetings">
     ${heading({ title: 'Meetings', back: '#/today', backLabel: 'Today',
       intro: 'Keep track of the meetings you go to. Your log stays on this device.' })}
@@ -75,7 +109,7 @@ export function meetings({ parts, state, content }) {
     ${readingSection('Home group', `<p>${state.homeGroup ? `<strong>${escape(state.homeGroup)}</strong>` : 'A home group is a meeting you attend regularly and take part in.'}</p>
       <div class="actions"><button class="button secondary" type="button" data-action="edit-home-group">${state.homeGroup ? 'Change home group' : 'Set a home group'}</button>
       <button class="button secondary" type="button" data-action="meeting-reminder">${icon('calendar')} Add a weekly meeting to calendar</button></div>
-      ${finder ? `<p>${external(finder, 'Find a meeting')}</p>` : ''}`)}
+      <p><a class="button secondary" href="#/meetings/find">${icon('search')} Find a meeting near you</a></p>`)}
     ${recent(state.meetings)}
   </div>` };
 }

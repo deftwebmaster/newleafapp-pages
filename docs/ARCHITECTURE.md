@@ -4,9 +4,21 @@
 
 `public/` is both the source for the browser and the deployment output. A static host serves the entry point, CSS, native JavaScript modules, JSON, images, and the manifest. Recovery features run without server endpoints or runtime dependencies.
 
+`app.js` is the entry point. It routes, renders, wires shared events and starts the app. The rest of the shell lives in `js/shell/`: `context.js` holds shared state (`app`, `main`, `dialog`, filters) and the `shell` hooks that `app.js` fills in at startup, so other modules can redraw the page without importing `app.js`. `dialog.js` opens dialogs and saves generated files, `drafts.js` saves journal and Step Four drafts, and `privacy.js`, `profile.js`, `writing.js`, `sponsees.js`, `push.js` and `pwa.js` each export a map of `data-action` handlers. `writing.js` exports `formHandlers`, keyed by form ID, which other shell modules extend. Every submission inside `main` is cancelled first, so no form can be sent to a server and private text never ends up in a URL.
+
 The registry maps an ID to a renderer, label, icon, navigation group, enabled status, and optional Today card. Routes use `#/<feature>/<optional segments>`; a hash change re-renders the current module and moves keyboard focus to the main landmark. Browser Back and Forward retain route history. For a new module, export a renderer that accepts the context and returns `{ title, html }` for a known route or `null` for an unknown one. Add `shareTitle` to a detail with a public share button. Use the existing UI helpers to escape display text and build links, cards and reading sections.
 
 The browser requests the app shell for each direct link. Fragments remain in the browser, including for difficult-moment screens. Browser history can retain those fragments. There is no app-level history of situation visits, and requests contain no personal recovery information. Shared routes identify resources. The preview shares its actual origin, and the configured production origin can supply a canonical base.
+
+## Guide pages for search engines
+
+`scripts/build-site.mjs` reads `content/library.json` and writes static pages into folders it owns (`guides`, `prayers`, `steps`, `moments`, `practice`, `principles`, `new-to-recovery`, `find-a-meeting`), plus `robots.txt` and `sitemap.xml`. The pages use `app.css` and no JavaScript, include only prayers cleared for publication, and carry a canonical link, Open Graph tags and JSON-LD (Article or CollectionPage, plus BreadcrumbList). JSON-LD is a data block, so the `script-src 'self'` policy doesn't need to change. `npm test` rebuilds the pages in memory and fails if a committed file differs or is no longer generated. The service worker doesn't cache them. They're plain pages for visitors who arrive from search.
+
+## Reminder notifications
+
+Notifications are optional and off by default. `js/core/push.js` subscribes with the VAPID public key in `config.push`, then posts the push address, its keys, the device time zone and the chosen reminders (`morning`, `evening`, `checkin`, `principle`, each with a local `HH:MM`) to `https://push.newleafapp.org/subscriptions`. A copy of the schedule is kept in the `push-reminders` profile record so Settings can show it. It isn't backed up, because a subscription belongs to one browser. Turning notifications off, or clearing personal data, unsubscribes the browser and deletes the schedule.
+
+The `newleaf-push` Worker (`edge/push/`) stores subscriptions and reminders in D1, with a precomputed `next_at` per reminder. A cron trigger runs every minute, sends due reminders with RFC 8291 encryption and RFC 8292 VAPID signing using Web Crypto, and schedules the next one in the subscription's time zone, so reminders keep local time through daylight saving changes. Reminders more than 30 minutes late are skipped. The payload holds fixed text and an app route. The service worker shows it and focuses or opens Newleaf at that route when it's tapped. On iPhone and iPad, Web Push needs the Home Screen app, and Settings says so in Safari.
 
 ## Site analytics
 
@@ -16,7 +28,7 @@ The frame sends a GA4 page view for the Newleaf homepage with a fixed referral l
 
 ## Data
 
-Database `daymark-local`, version 4. Each store uses `id` as its key path. The name predates the Newleaf rename and stays fixed so existing installs keep their data.
+Database `daymark-local`, version 6. Each store uses `id` as its key path. The name predates the Newleaf rename and stays fixed so existing installs keep their data.
 
 | Store | Key | Value |
 | --- | --- | --- |
@@ -30,7 +42,8 @@ Database `daymark-local`, version 4. Each store uses `id` as its key path. The n
 | `profile` | `phone-list` | `[{ id, name, phone, role }]`, up to 50 people. |
 | `profile` | `home-group` | Meeting name string. No record when unset. |
 | `profile` | `meeting-goal` | `{ start }` for 90 meetings in 90 days. No record when unset. |
-| `preferences` | `theme`, `language`, `size`, `motion`, `shortcut`, `onboarding`, `hideJournalPreviews`, `hostPresets`, `stepBookmark` | One validated setting per record |
+| `profile` | `push-reminders` | `{ timeZone, reminders: [{ kind, time }] }` while notifications are on. Excluded from backups. |
+| `preferences` | `theme`, `language`, `size`, `motion`, `shortcut`, `onboarding`, `hideJournalPreviews`, `hostPresets`, `stepBookmark`, `showTotalDays`, `sponsorMode` | One validated setting per record |
 | `favorites` | Resource route path | Presence means saved |
 | `journal` | Local calendar date as `YYYY-MM-DD` | `{ id, gratitude: [up to 3 strings], reflection }`, one entry per day |
 | `journalDrafts` | Local calendar date as `YYYY-MM-DD` | The entry being edited, separate from the saved journal |
@@ -39,9 +52,10 @@ Database `daymark-local`, version 4. Each store uses `id` as its key path. The n
 | `amends` | Entry UUID | `{ id, name, harm, amend, status, date, updated }`. Status is `not-ready`, `willing` or `made`. |
 | `meetings` | Entry UUID | `{ id, date, name, note }` |
 | `checkins` | Local calendar date as `YYYY-MM-DD` | `{ id, mood (1–5), craving (0–10), triggers, note, updated }`, one per day |
+| `sponsees` | Entry UUID | `{ id, name, phone, date, step (0–12), notes, log: [{ date, note }], updated }`. Phone may be empty and date null. Up to 100 people and 100 log entries each. |
 | `metadata` | `schema` | Schema marker |
 
-Version 1 created `profile`, `preferences`, `favorites` and `metadata`. Version 2 added `journal`, and version 3 added `journalDrafts` and `inventory`. Version 4 added `inventoryDrafts`, and version 5 adds `amends`, `meetings` and `checkins`. Add future stores by checking `oldVersion` in `onupgradeneeded` and keeping existing data. Updating a preference writes its individual key. Toggling a favorite writes or deletes its key. Saving a journal or inventory entry writes the entry and removes its draft in the same transaction. Clear updates all personal stores, while backup restore updates only the backed-up stores.
+Version 1 created `profile`, `preferences`, `favorites` and `metadata`. Version 2 added `journal`, and version 3 added `journalDrafts` and `inventory`. Version 4 added `inventoryDrafts`, version 5 added `amends`, `meetings` and `checkins`, and version 6 adds `sponsees`. Add future stores by checking `oldVersion` in `onupgradeneeded` and keeping existing data. Updating a preference writes its individual key. Toggling a favorite writes or deletes its key. Saving a journal or inventory entry writes the entry and removes its draft in the same transaction. Clear updates all personal stores, while backup restore updates only the backed-up stores.
 
 After a write commits, the visible state is updated directly. Only a full restore rereads every store. Each write posts a message on the `newleaf-storage` BroadcastChannel. Other open tabs reread storage when they're visible and the user isn't mid-edit. Without BroadcastChannel, a tab rereads on focus.
 
@@ -53,11 +67,11 @@ After the first meaningful save, the app asks the browser to keep its storage pe
 
 The localStorage keys `daymark.theme`, `daymark.size` and `daymark.motion` are synchronous copies for first paint. They're written only when they differ from the defaults. Successful database reads replace them with the authoritative values.
 
-Optional encryption covers the journal, journal drafts, check-ins, Step Four inventory and drafts, and the amends list. A random AES-GCM-256 data key encrypts each record as `{ id, sealed: { iv, data } }`. The store name and record ID are authenticated as additional data, so sealed records can't be moved between stores or keys. The data key is wrapped with an AES-GCM key derived from the passcode (PBKDF2-SHA-256, 310,000 iterations). Changing the passcode rewraps only the key, and saves the new passcode check and the rewrapped key in one transaction so they can't disagree. Record IDs, which are dates and UUIDs, and record counts stay visible. While locked, the key is dropped from memory along with the decrypted records. Turning encryption on or off rewrites all private records in one transaction. Web Crypto runs before each transaction opens, because a transaction closes while it waits on other work. A forgotten passcode makes encrypted records unrecoverable, and the interface says so before encryption is turned on.
+Optional encryption covers the journal, journal drafts, check-ins, Step Four inventory and drafts, the amends list and sponsees. A random AES-GCM-256 data key encrypts each record as `{ id, sealed: { iv, data } }`. The store name and record ID are authenticated as additional data, so sealed records can't be moved between stores or keys. The data key is wrapped with an AES-GCM key derived from the passcode (PBKDF2-SHA-256, 310,000 iterations). Changing the passcode rewraps only the key, and saves the new passcode check and the rewrapped key in one transaction so they can't disagree. Record IDs, which are dates and UUIDs, and record counts stay visible. While locked, the key is dropped from memory along with the decrypted records. Turning encryption on or off rewrites all private records in one transaction. Web Crypto runs before each transaction opens, because a transaction closes while it waits on other work. A forgotten passcode makes encrypted records unrecoverable, and the interface says so before encryption is turned on.
 
-The optional passcode lock covers the journal, check-in, Step Four inventory and amends routes. Exports and restores ask for the passcode while the lock is on. It locks when the app opens and after a minute in the background. Each failed attempt after the fifth adds an increasing delay. On its own, the lock hides pages without encrypting them, and the interface says so. Encryption is a separate opt-in that needs the passcode.
+The optional passcode lock covers the journal, check-in, Step Four inventory, amends and sponsee routes. Today's sponsor mode card shows counts only, never names. Exports and restores ask for the passcode while the lock is on. It locks when the app opens and after a minute in the background. Each failed attempt after the fifth adds an increasing delay. On its own, the lock hides pages without encrypting them, and the interface says so. Encryption is a separate opt-in that needs the passcode.
 
-Encrypted backup format version 2 added Step Four drafts. Version 3 adds the amends, meeting and check-in sections and the new profile fields. Profiles from older backups keep this device's history, phone list and meeting setup on restore. Each encrypted backup wraps selected sections in an AES-256-GCM payload using Web Crypto. The envelope contains `{ format, version, salt, iv, ciphertext }`. Each export uses a fresh 16-byte salt and 12-byte nonce. PBKDF2 uses SHA-256 and 600,000 iterations. The format and version are authenticated with the ciphertext. The password is required for restore and is held only for the operation.
+Encrypted backup format version 2 added Step Four drafts. Version 3 added the amends, meeting and check-in sections and the new profile fields, and version 4 adds sponsees. Profiles from older backups keep this device's history, phone list and meeting setup on restore. Each encrypted backup wraps selected sections in an AES-256-GCM payload using Web Crypto. The envelope contains `{ format, version, salt, iv, ciphertext }`. Each export uses a fresh 16-byte salt and 12-byte nonce. PBKDF2 uses SHA-256 and 600,000 iterations. The format and version are authenticated with the ciphertext. The password is required for restore and is held only for the operation.
 
 Import accepts encrypted format version 1 and earlier `daymark-backup` JSON files (versions 1 and 2). The unencrypted legacy restore path preserves the backup contact, drafts and inventory. New imports validate the envelope size, decrypt and validate the selected sections, then show the restore scope for confirmation. Restore writes all selected sections in one IndexedDB transaction.
 
@@ -69,7 +83,7 @@ The growth mark (`js/core/growth.js`) is an SVG sprig that gains a leaf on the c
 
 Route changes use the View Transitions API where available, and cards rise in on arrival. Milestone days get drifting leaves. All motion stops when the device or the app's Motion setting asks for reduced motion. The CSP disallows inline `style` attributes, so dynamic values such as the breathing phase length are set through the CSSOM (`style.setProperty`).
 
-Milestone share cards are drawn on a canvas from the bundled artwork and fonts, previewed as the canvas itself (no `blob:` image URLs under the CSP), and shared through the Web Share API with a download fallback. The picker also offers today's day count. They show the milestone only, never the sobriety date.
+Milestone share cards come in four designs (Sunrise, Meadow, Night sky and Bloom), three shapes (4:5 post, 9:16 story and square) and a choice of messages, including up to 48 characters of the person's own. They're drawn on a canvas from the bundled artwork and fonts, previewed as the canvas itself (no `blob:` image URLs under the CSP), and shared through the Web Share API with a download fallback. The picker also offers today's day count. They show the milestone only, never the sobriety date.
 
 Generated files (backups, calendar reminders, milestone images) are saved by `js/core/files.js`. Home Screen apps on iPhone and iPad use the share sheet, which offers Save to Files. Other browsers use a download link. Backups and calendar files are saved from a Save button in a second dialog, so the share sheet gets a fresh tap after the slow encryption step.
 
@@ -77,7 +91,7 @@ Daily reminders are an `.ics` calendar file with floating local times and a dail
 
 ## Calendar model
 
-The chosen local date counts as zero. An integer Gregorian ordinal gives elapsed calendar days across daylight saving time and leap years. The “24 hours” milestone uses the next calendar date. Months and years use the start date as the anchor and clamp to the last day of shorter target months. Progress measures the fraction from the latest milestone or day zero to the next milestone. The app checks the local date on focus, on visibility, and periodically while open. The prayer of the day rotates with a step that has no common factor with the number of prayers, so every prayer comes up.
+The chosen local date counts as zero. An integer Gregorian ordinal gives elapsed calendar days across daylight saving time and leap years. The “24 hours” milestone uses the next calendar date. Months and years use the start date as the anchor and clamp to the last day of shorter target months. Progress measures the fraction from the latest milestone or day zero to the next milestone. The app checks the local date on focus, on visibility, and periodically while open. The prayer and the spiritual principle of the day rotate with a step that has no common factor with the list length, so every item comes up. The meeting finder opens a map search in Apple Maps on iPhone, iPad and touch Macs, and Google Maps elsewhere. The maps app handles location, and Newleaf never reads it.
 
 ## PWA
 

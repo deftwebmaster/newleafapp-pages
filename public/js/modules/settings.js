@@ -6,6 +6,7 @@ import { badge, card, escape, external, heading, icon, readingSection, telHref }
 import { creatorsSection } from './creators.js';
 import { toolkitItem, toolkitTitle } from './toolkit.js';
 import { lockSection } from './privacy-lock.js';
+import { notificationSection } from './notifications.js';
 
 const labels = {
   theme: { system: 'Follow device', light: 'Light', dark: 'Dark' },
@@ -33,9 +34,11 @@ export function more({ parts }) {
       ['favorites', 'Favorites', 'Return to prayers, topics, and resources you’ve saved.', 'heart'],
       ['sobriety', 'Sobriety tracker', 'Dates, calendar days and milestones.', 'leaf'],
       ['practice', 'Daily Practice', 'Guided morning and evening reflections.', 'sunrise'],
+      ['principles', 'Spiritual principles', 'A principle to practice each day.', 'leaf'],
       ['journal', 'Journal', 'Gratitude lists and evening inventories, kept on this device.', 'pen'],
       ['check-in', 'Daily check-in', 'Mood, cravings and triggers, with a 30-day view.', 'pulse'],
       ['meetings', 'Meetings', 'Log meetings, set a home group and track 90 in 90.', 'calendar-check'],
+      ['meetings/find', 'Find a meeting', 'Meetings near you and online.', 'search'],
       ['privacy', 'Privacy', 'See what the app stores on your device.', 'lock'],
       ['about', aboutTitle, 'Meet the partners behind the app.', 'people'],
     ].map(([id, title, description, symbol]) => card({ href: `#/${id}`, title, description, symbol })).join('')}
@@ -51,10 +54,11 @@ export function favorites({ parts, content, state }) {
       const topic = find(content.meetingSpark?.topics ?? [], id);
       return topic && card({ href: `#/${key}`, title: topic.title, symbol: 'people', description: 'Meeting Spark' });
     }
-    const item = group === 'toolkit' ? toolkitItem(content, id) : find(group === 'prayers' ? content.prayers : content.practices, key.split('/')[1]);
+    const items = { prayers: content.prayers, practice: content.practices, principles: content.principles ?? [] };
+    const item = group === 'toolkit' ? toolkitItem(content, id) : find(items[group] ?? [], key.split('/')[1]);
     if (!item) return null;
-    return card({ href: `#/${key}`, title: toolkitTitle(item), symbol: group === 'prayers' ? 'book' : 'heart',
-      description: group === 'toolkit' ? 'Sponsor Toolkit' : group === 'prayers' ? 'Prayer Library' : 'Daily Practice' });
+    return card({ href: `#/${key}`, title: toolkitTitle(item), symbol: group === 'prayers' ? 'book' : group === 'principles' ? 'leaf' : 'heart',
+      description: { toolkit: 'Sponsor Toolkit', prayers: 'Prayer Library', principles: 'Spiritual principle' }[group] ?? 'Daily Practice' });
   }).filter(Boolean);
   return { title: 'Favorites', html: `${heading({ title: 'Favorites', back: '#/more', backLabel: 'More' })}
     ${saved.length ? `<div class="card-grid">${saved.join('')}</div>` : `<p class="panel empty">Save a prayer, reflection, sponsor resource, or Meeting Spark topic to find it here.</p>`}` };
@@ -78,9 +82,9 @@ function storageNote(persistence) {
 
 // Settings are grouped so the page opens short. A route such as #/settings/privacy opens one group.
 export const settingsGroups = Object.freeze({
-  people: { title: 'Your people', summary: 'Sponsor, backup contact and phone list', symbol: 'people' },
+  people: { title: 'Your people', summary: 'Sponsor, backup contact, phone list and sponsor mode', symbol: 'people' },
   privacy: { title: 'Privacy and your data', summary: 'Passcode, encryption, backups and storage', symbol: 'lock' },
-  today: { title: 'Today and appearance', summary: 'Sobriety date, shortcut, reminders, theme and text size', symbol: 'sun' },
+  today: { title: 'Today and appearance', summary: 'Sobriety date, shortcut, notifications, theme and text size', symbol: 'sun' },
   app: { title: 'About this app', summary: 'Install, favorites, privacy and version', symbol: 'leaf' },
 });
 
@@ -92,7 +96,7 @@ function group(id, open, body) {
   </details>`;
 }
 
-export function settings({ parts, content, state, installable, offlineUnavailable, persistence, canLock, locked, persistent }) {
+export function settings({ parts, content, state, installable, offlineUnavailable, persistence, canLock, locked, persistent, push }) {
   if (parts.length > 1 || (parts[0] && !Object.hasOwn(settingsGroups, parts[0]))) return null;
   const opened = parts[0];
   const prefs = state.preferences;
@@ -105,7 +109,10 @@ export function settings({ parts, content, state, installable, offlineUnavailabl
         <span class="card-copy"><strong>${escape(person.name)}</strong><span>${escape([person.role, person.phone].filter(Boolean).join(' · '))}</span></span>
         <span class="actions"><button class="button quiet" type="button" data-action="edit-person" data-id="${escape(person.id)}" aria-label="Edit ${escape(person.name)}">Edit</button>
         <button class="button quiet" type="button" data-action="remove-person" data-id="${escape(person.id)}" aria-label="Remove ${escape(person.name)}">Remove</button></span></li>`).join('')}</ul>` : ''}
-      <button class="button secondary" type="button" data-action="edit-person" ${state.phoneList.length >= 50 ? 'disabled' : ''}>${icon('people')} Add a person</button>`, 3)}`;
+      <button class="button secondary" type="button" data-action="edit-person" ${state.phoneList.length >= 50 ? 'disabled' : ''}>${icon('people')} Add a person</button>`, 3)}
+    ${readingSection('Sponsor mode', `<p>If you sponsor others, keep track of their step, milestones and check-ins. It stays on this device, and your passcode covers it.</p>
+      <label class="check-field"><input type="checkbox" name="sponsor-mode" ${prefs.sponsorMode ? 'checked' : ''}> Show sponsor mode on Today</label>
+      <p><a class="button secondary" href="#/sponsees">${icon('people')} Your sponsees</a></p>`, 3)}`;
   const privacyAndData = `${lockSection(state, { canLock, locked, persistent, level: 3 })}
     ${readingSection('Backups and storage', `<p>Create a password-protected backup before switching devices or clearing browser data. Keep the file and its password to restore it later.</p>
       <p class="muted" data-last-backup>${state.lastBackup
@@ -120,7 +127,8 @@ export function settings({ parts, content, state, installable, offlineUnavailabl
   const todayAndLook = `${readingSection('Sobriety date', `<p>${state.date ? escape(formatDate(state.date)) : 'You can add a date whenever you’re ready.'}</p>
       <a class="button secondary" href="#/sobriety">Manage sobriety date ${icon('arrow')}</a>`, 3)}
     ${readingSection('Pinned shortcut', `<form id="shortcut-form">${preferenceField('shortcut', 'Shortcut on Today', prefs.shortcut)}</form>`, 3)}
-    ${readingSection('Daily reminders', `<p>Add morning and evening reflection reminders to your calendar. Your calendar app sends the alerts, so ${escape(config.name)} doesn’t need notifications or an account.</p>
+    ${notificationSection(state, push)}
+    ${readingSection('Calendar reminders', `<p>Prefer your calendar? Add morning and evening reflection reminders to it. Your calendar app sends the alerts, with no notifications or account needed.</p>
       <button class="button secondary" type="button" data-action="reminders">${icon('calendar')} Add reminders to calendar</button>`, 3)}
     ${readingSection('Appearance and reading', `<form class="preferences-grid" id="preference-form">
       ${preferenceField('theme', 'Theme', prefs.theme)}
@@ -153,8 +161,9 @@ export function privacy({ parts }) {
   if (parts.length) return null;
   return { title: 'Privacy', html: `<article class="reading">
     ${heading({ title: 'Privacy', intro: 'Your recovery information stays in this browser.', back: '#/more', backLabel: 'More' })}
-    ${readingSection('What the app stores', '<p>The app saves your optional sobriety date and earlier sober time, recovery contacts and phone list, journal entries and drafts, daily check-ins, meeting log, Step Four inventory, amends list, favorites, and preferences on your device. It uses your theme preference to set the appearance as the app opens. It downloads app files and recovery readings for offline use.</p><p>There are no accounts or ads. Your browser can retain recently visited addresses.</p>')}
-    ${readingSection('Who can see it', '<p>Someone with access to this browser profile can read its stored data. An optional passcode hides your journal, check-ins, Step Four inventory and amends list, and can also encrypt them on this device. New exports are encrypted with the password you choose. Older backup files are readable by anyone who has a copy. The static host receives normal requests for app files without your sobriety date or personal recovery information.</p>')}
+    ${readingSection('What the app stores', '<p>The app saves your optional sobriety date and earlier sober time, recovery contacts and phone list, journal entries and drafts, daily check-ins, meeting log, Step Four inventory, amends list, sponsees and sponsor notes, favorites, and preferences on your device. It uses your theme preference to set the appearance as the app opens. It downloads app files and recovery readings for offline use.</p><p>There are no accounts or ads. Your browser can retain recently visited addresses.</p>')}
+    ${readingSection('Who can see it', '<p>Someone with access to this browser profile can read its stored data. An optional passcode hides your journal, check-ins, Step Four inventory, amends list and sponsee notes, and can also encrypt them on this device. New exports are encrypted with the password you choose. Older backup files are readable by anyone who has a copy. The static host receives normal requests for app files without your sobriety date or personal recovery information.</p>')}
+    ${readingSection('Reminder notifications', '<p>Notifications are off unless you turn them on in Settings. To deliver them while the app is closed, Newleaf’s notification service keeps this browser’s push address, your time zone and the reminder times you chose. It doesn’t receive your name, sobriety date, or anything you write. Notifications contain only fixed reminder text, such as “Morning reflection.” Your browser’s push service (Apple, Google, Mozilla or Microsoft) delivers them. Turning notifications off, or clearing your personal data, removes this from the service.</p>')}
     ${readingSection('Site analytics', '<p>When you open Newleaf online, Google Analytics measures visits to the site and broad referral sources, such as Google or Step One Art. It sees the Newleaf home address and standard browser and approximate location information. The tag runs in a separate frame. Recovery screens, form entries, and stored recovery information stay in the app.</p><p>For U.S. visits, Google Analytics can use a browser cookie that lasts up to 90 days to estimate distinct and returning visitors. It runs without analytics cookies for other locations and when your browser sends Global Privacy Control. Analytics advertising features are disabled.</p>')}
     ${readingSection('Your choices', '<p>Export, import, or erase your personal data from <a href="#/settings/privacy">Settings</a>. Clearing browser storage or removing the app can erase local data. External sites, calls, and sharing services follow their own privacy practices. Shared links point to public resources.</p>')}
     </article>` };
@@ -190,7 +199,7 @@ export function about({ parts }) {
       </div>
     </section>
     ${readingSection('How Newleaf is built', `<p>${escape(config.name)} keeps your recovery information on your device. There are no accounts or ads, and it works offline once it has loaded.</p>
-      <p>Your journal, check-ins, Step Four inventory and amends list can be locked with a passcode and encrypted. Backups are encrypted with a password you choose.</p>
+      <p>Your journal, check-ins, Step Four inventory, amends list and sponsee notes can be locked with a passcode and encrypted. Backups are encrypted with a password you choose.</p>
       <p><a href="#/privacy">Privacy</a></p>`)}
     ${readingSection('An independent resource', `<p>${escape(config.name)} is an independent recovery resource. It is not affiliated with or endorsed by Alcoholics Anonymous. The guides draw on Twelve Step principles and welcome people from any recovery path.</p><p>For support, speak with a sponsor, recovery peer, or qualified care professional. In an emergency, call your local emergency number. The app cannot provide emergency services, treatment, professional care, or sponsorship.</p>`)}
     <div class="about-artwork">

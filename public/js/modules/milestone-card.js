@@ -2,28 +2,162 @@ import { config } from '../config.js';
 import { saveFile } from '../core/files.js';
 import { escape, icon } from '../core/ui.js';
 
-// Square-ish 4:5 portrait suits most social feeds. The card shows the milestone only, never the date.
+// The card shows the milestone only, never the date.
 const width = 1080;
-const height = 1350;
 const leaf = 'M0 0C5-7.5 15-9 23-3.5C17 4 7 5 0 0Z';
-let images;
+const imageCache = new Map();
+
+// Shapes for feeds, stories and profile posts. Positions are in card pixels.
+export const cardFormats = Object.freeze({
+  portrait: { label: 'Post (4:5)', height: 1350, brand: 88, center: 600, radius: 300, unit: 772, message: 1030, host: 1262 },
+  story: { label: 'Story (9:16)', height: 1920, brand: 250, center: 900, radius: 360, unit: 1105, message: 1450, host: 1640 },
+  square: { label: 'Square (1:1)', height: 1080, brand: 72, center: 480, radius: 255, unit: 632, message: 850, host: 1010 },
+});
+
+export const cardMessages = Object.freeze({
+  tagline: { label: 'Just for today. Keep growing.', lines: ['Just for today.', 'Keep growing.'] },
+  'one-day': { label: 'One day at a time.', lines: ['One day', 'at a time.'] },
+  'coming-back': { label: 'Keep coming back.', lines: ['Keep coming back.'] },
+  grateful: { label: 'Grateful to be here.', lines: ['Grateful', 'to be here.'] },
+  progress: { label: 'Progress, not perfection.', lines: ['Progress,', 'not perfection.'] },
+  none: { label: 'No message', lines: [] },
+  custom: { label: 'Write your own…', lines: [] },
+});
+export const maxCustomMessage = 48;
 
 function loadImage(src) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.src = src;
-  });
+  if (!imageCache.has(src)) {
+    const loading = new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = reject;
+      image.src = src;
+    });
+    // Let a later attempt retry instead of reusing a failed load.
+    loading.catch(() => imageCache.delete(src));
+    imageCache.set(src, loading);
+  }
+  return imageCache.get(src);
 }
+
+function cover(ctx, image, height, focusX = .42) {
+  const scale = Math.max(width / image.width, height / image.height);
+  const drawWidth = image.width * scale;
+  const drawHeight = image.height * scale;
+  ctx.drawImage(image, (width - drawWidth) * focusX, (height - drawHeight) * .5, drawWidth, drawHeight);
+}
+
+function vertical(ctx, height, stops) {
+  const gradient = ctx.createLinearGradient(0, 0, 0, height);
+  stops.forEach(([at, color]) => gradient.addColorStop(at, color));
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+}
+
+function radial(ctx, x, y, inner, outer, from, to) {
+  const glow = ctx.createRadialGradient(x, y, inner, x, y, outer);
+  glow.addColorStop(0, from);
+  glow.addColorStop(1, to);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, ctx.canvas.height);
+}
+
+// A fixed pseudo-random sequence, so the same card always draws the same stars.
+function seeded(seed) {
+  let value = seed;
+  return () => {
+    value = (value * 16807) % 2147483647;
+    return value / 2147483647;
+  };
+}
+
+// Designs: background, wreath colors and text colors.
+export const cardStyles = Object.freeze({
+  sunrise: {
+    label: 'Sunrise', images: ['./assets/images/daybreak.jpg'],
+    async paint(ctx, height, layout, [background]) {
+      cover(ctx, background, height);
+      vertical(ctx, height, [[0, '#0f2a1ecc'], [.35, '#0f2a1e8c'], [.7, '#0f2a1ed9'], [1, '#0b2016f7']]);
+      radial(ctx, 540, layout.center, 40, layout.radius * 1.4, '#0c22179e', '#0c221700');
+    },
+    leaves: ['#b9dc98e6', '#8fc27ecc'], number: '#fffdf0', unit: '#f4d891', message: '#d9e9b8', brand: '#fffdf0', host: '#fffdf0cc',
+  },
+  meadow: {
+    label: 'Meadow', images: [],
+    paint(ctx, height, layout) {
+      vertical(ctx, height, [[0, '#fbfaf2'], [.6, '#f1f3e3'], [1, '#e3ecd4']]);
+      radial(ctx, 540, layout.center, 20, layout.radius * 1.6, '#fff6d6', '#fff6d600');
+      // Soft hills along the bottom.
+      for (const [offset, color] of [[.86, '#d5e4c4'], [.92, '#c3d8b0']]) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, height * offset);
+        ctx.bezierCurveTo(width * .3, height * (offset - .05), width * .65, height * (offset + .04), width, height * (offset - .03));
+        ctx.lineTo(width, height);
+        ctx.lineTo(0, height);
+        ctx.fill();
+      }
+    },
+    leaves: ['#5f9a5ee6', '#3f7a4bd9'], number: '#1f3a2a', unit: '#8a5a1c', message: '#2f5a3d', brand: '#1f3a2a', host: '#1f3a2acc',
+  },
+  night: {
+    label: 'Night sky', images: [],
+    paint(ctx, height, layout) {
+      vertical(ctx, height, [[0, '#0b1a2b'], [.55, '#13273a'], [1, '#1b3328']]);
+      const random = seeded(42);
+      for (let index = 0; index < 140; index++) {
+        const x = random() * width;
+        const y = random() * height * .8;
+        const size = random() * 2.2 + .4;
+        ctx.fillStyle = `rgba(255, 248, 220, ${.25 + random() * .6})`;
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Crescent moon.
+      const moonX = 850;
+      const moonY = Math.max(layout.brand + 60, layout.center - layout.radius - 40);
+      ctx.fillStyle = '#f6e7b5';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0e1e30';
+      ctx.beginPath();
+      ctx.arc(moonX + 20, moonY - 12, 42, 0, Math.PI * 2);
+      ctx.fill();
+      radial(ctx, 540, layout.center, 30, layout.radius * 1.5, '#f4d89122', '#f4d89100');
+    },
+    leaves: ['#d9c88ad9', '#a9b98acc'], number: '#fdf6dd', unit: '#f4d891', message: '#cfdcc0', brand: '#fdf6dd', host: '#fdf6ddb3',
+  },
+  bloom: {
+    label: 'Bloom', images: [],
+    paint(ctx, height, layout) {
+      vertical(ctx, height, [[0, '#f7e3d6'], [.5, '#f3d3c0'], [1, '#e9bca5']]);
+      radial(ctx, 540, layout.center, 10, layout.radius * 1.5, '#fff3e6', '#fff3e600');
+      // Petal rings behind the wreath.
+      ctx.save();
+      ctx.translate(540, layout.center);
+      for (let index = 0; index < 12; index++) {
+        ctx.rotate(Math.PI / 6);
+        ctx.fillStyle = index % 2 ? '#f9e4d4aa' : '#fbeee2aa';
+        ctx.beginPath();
+        ctx.ellipse(0, -layout.radius * .98, layout.radius * .2, layout.radius * .42, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+    leaves: ['#7fa56ee6', '#5c8a5ad9'], number: '#5a2b1d', unit: '#7a4a1e', message: '#6a3a28', brand: '#5a2b1d', host: '#5a2b1dcc',
+  },
+});
 
 function split(label) {
   const match = /^([\d,]+)\s+(.+)$/.exec(label);
   return match ? [match[1], match[2]] : [label, ''];
 }
 
-function drawLaurel(ctx, cx, cy, radius) {
+function drawLaurel(ctx, cx, cy, radius, colors) {
   const shape = new Path2D(leaf);
+  const size = radius / 300;
   for (const side of [-1, 1]) {
     for (let index = 0; index < 10; index++) {
       // Bottom to top along each side of the wreath.
@@ -35,9 +169,9 @@ function drawLaurel(ctx, cx, cy, radius) {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(tangent + tilt * side);
-        const scale = 3.5 - index * .15;
+        const scale = (3.5 - index * .15) * size;
         ctx.scale(scale, scale);
-        ctx.fillStyle = tilt < 0 ? '#b9dc98e6' : '#8fc27ecc';
+        ctx.fillStyle = tilt < 0 ? colors[0] : colors[1];
         ctx.fill(shape);
         ctx.restore();
       }
@@ -45,70 +179,70 @@ function drawLaurel(ctx, cx, cy, radius) {
   }
 }
 
-export async function drawMilestoneCard(canvas, label) {
+// Wraps custom text onto at most two lines.
+export function messageLines(message, custom = '') {
+  if (message !== 'custom') return cardMessages[message]?.lines ?? cardMessages.tagline.lines;
+  const text = String(custom).replace(/\s+/g, ' ').trim().slice(0, maxCustomMessage);
+  if (!text) return [];
+  if (text.length <= 22) return [text];
+  const words = text.split(' ');
+  let first = '';
+  while (words.length && `${first} ${words[0]}`.trim().length <= Math.ceil(text.length / 2) + 4) first = `${first} ${words.shift()}`.trim();
+  return first && words.length ? [first, words.join(' ')] : [text];
+}
+
+export async function drawMilestoneCard(canvas, label, { style = 'sunrise', format = 'portrait', message = 'tagline', custom = '' } = {}) {
+  const theme = cardStyles[style] ?? cardStyles.sunrise;
+  const layout = cardFormats[format] ?? cardFormats.portrait;
+  const height = layout.height;
+  const [images, mark] = await Promise.all([Promise.all(theme.images.map(loadImage)), loadImage(config.brandMark),
+    document.fonts?.load('300 200px Fraunces'), document.fonts?.load('italic 400 60px Fraunces'), document.fonts?.load('500 70px Fraunces')]);
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  images ??= Promise.all([loadImage('./assets/images/daybreak.jpg'), loadImage(config.brandMark)]);
-  // Let a later attempt retry instead of reusing a failed load.
-  images.catch(() => { images = null; });
-  const [[background, mark]] = await Promise.all([images, document.fonts?.load('300 200px Fraunces'),
-    document.fonts?.load('italic 400 60px Fraunces'), document.fonts?.load('500 70px Fraunces')].map(item => item ?? null));
-
-  // Background art, cropped to cover.
-  const scale = Math.max(width / background.width, height / background.height);
-  const drawWidth = background.width * scale;
-  const drawHeight = background.height * scale;
-  ctx.drawImage(background, (width - drawWidth) * .42, (height - drawHeight) * .5, drawWidth, drawHeight);
-  const shade = ctx.createLinearGradient(0, 0, 0, height);
-  shade.addColorStop(0, '#0f2a1ecc');
-  shade.addColorStop(.35, '#0f2a1e8c');
-  shade.addColorStop(.7, '#0f2a1ed9');
-  shade.addColorStop(1, '#0b2016f7');
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, width, height);
-  const glow = ctx.createRadialGradient(540, 600, 40, 540, 600, 420);
-  glow.addColorStop(0, '#0c22179e');
-  glow.addColorStop(1, '#0c221700');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
+  await theme.paint(ctx, height, layout, images);
 
   // Brand row.
-  const brandInset = 88;
+  const inset = 88;
   const markSize = 104;
   ctx.save();
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(brandInset, brandInset, markSize, markSize, 24);
-  else ctx.rect(brandInset, brandInset, markSize, markSize);
+  if (ctx.roundRect) ctx.roundRect(inset, layout.brand, markSize, markSize, 24);
+  else ctx.rect(inset, layout.brand, markSize, markSize);
   ctx.clip();
-  ctx.drawImage(mark, brandInset, brandInset, markSize, markSize);
+  ctx.drawImage(mark, inset, layout.brand, markSize, markSize);
   ctx.restore();
-  ctx.fillStyle = '#fffdf0';
+  ctx.fillStyle = theme.brand;
   ctx.textBaseline = 'middle';
+  ctx.textAlign = 'start';
   ctx.font = '500 70px Fraunces, Georgia, serif';
-  ctx.fillText(config.name, brandInset + markSize + 26, brandInset + markSize / 2);
+  ctx.fillText(config.name, inset + markSize + 26, layout.brand + markSize / 2);
 
   // Wreath and milestone.
-  drawLaurel(ctx, 540, 600, 300);
+  const scale = layout.radius / 300;
+  drawLaurel(ctx, 540, layout.center, layout.radius, theme.leaves);
   const [number, unit] = split(label);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#fffdf0';
-  ctx.font = `300 ${number.length > 4 ? 190 : number.length > 2 ? 230 : 300}px Fraunces, Georgia, serif`;
-  ctx.fillText(number, 540, 690);
-  ctx.font = '650 38px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#f4d891';
-  ctx.fillText(unit ? `${unit} of recovery`.toUpperCase() : 'IN RECOVERY', 540, 772);
+  ctx.fillStyle = theme.number;
+  ctx.font = `300 ${Math.round((number.length > 4 ? 190 : number.length > 2 ? 230 : 300) * scale)}px Fraunces, Georgia, serif`;
+  ctx.fillText(number, 540, layout.center + 90 * scale);
+  ctx.font = `650 ${Math.round(38 * Math.min(1, scale))}px system-ui, -apple-system, sans-serif`;
+  ctx.fillStyle = theme.unit;
+  ctx.fillText(unit ? `${unit} of recovery`.toUpperCase() : 'IN RECOVERY', 540, layout.unit);
 
-  ctx.font = 'italic 400 64px Fraunces, Georgia, serif';
-  ctx.fillStyle = '#d9e9b8';
-  ctx.fillText('Just for today.', 540, 1030);
-  ctx.fillText('Keep growing.', 540, 1108);
+  const lines = messageLines(message, custom);
+  ctx.font = `italic 400 ${lines.some(line => line.length > 18) ? 56 : 64}px Fraunces, Georgia, serif`;
+  ctx.fillStyle = theme.message;
+  lines.forEach((line, index) => ctx.fillText(line, 540, layout.message + index * 78, width - 2 * inset));
   ctx.font = '600 34px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = '#fffdf0cc';
-  ctx.fillText(new URL(config.deployment).host, 540, 1262);
+  ctx.fillStyle = theme.host;
+  ctx.fillText(new URL(config.deployment).host, 540, layout.host);
   ctx.textAlign = 'start';
 }
+
+const options = (entries, selected) => Object.entries(entries).map(([id, item]) =>
+  `<option value="${id}" ${id === selected ? 'selected' : ''}>${escape(item.label)}</option>`).join('');
 
 export function milestoneCardSection(stats) {
   const reached = stats?.marks.filter(mark => mark.day <= stats.days) ?? [];
@@ -119,10 +253,16 @@ export function milestoneCardSection(stats) {
   return `<section class="panel milestone-card" aria-labelledby="milestone-card-title">
     <h2 id="milestone-card-title">${icon('image')} Celebrate a milestone</h2>
     <p>Make an image to share with your sponsor, home group, or anyone cheering you on. It shows the milestone only, never your date.</p>
-    <label class="field"><span>Milestone</span><select name="milestone-card">
-      ${reached.map(mark => `<option value="${escape(mark.label)}" ${mark === chosen ? 'selected' : ''}>${escape(mark.label)}</option>`).join('')}
-      ${count ? `<option value="${escape(count)}">${escape(count)} (today’s count)</option>` : ''}
-    </select></label>
+    <div class="preferences-grid milestone-options">
+      <label class="field"><span>Milestone</span><select name="milestone-card">
+        ${reached.map(mark => `<option value="${escape(mark.label)}" ${mark === chosen ? 'selected' : ''}>${escape(mark.label)}</option>`).join('')}
+        ${count ? `<option value="${escape(count)}">${escape(count)} (today’s count)</option>` : ''}
+      </select></label>
+      <label class="field"><span>Design</span><select name="card-style">${options(cardStyles, 'sunrise')}</select></label>
+      <label class="field"><span>Shape</span><select name="card-format">${options(cardFormats, 'portrait')}</select></label>
+      <label class="field"><span>Message</span><select name="card-message">${options(cardMessages, 'tagline')}</select></label>
+    </div>
+    <label class="field card-custom" hidden><span>Your message</span><input name="card-custom" maxlength="${maxCustomMessage}" autocomplete="off" placeholder="A few words for the card"></label>
     <div class="milestone-preview"><canvas role="img" aria-label="${escape(chosen.label)} milestone card"></canvas></div>
     <div class="actions"><button class="button" type="button" data-card-share>${icon('share')} Share image</button>
       <button class="button secondary" type="button" data-card-save>${icon('download')} Save image</button></div>
@@ -138,12 +278,20 @@ export function mountMilestoneCard(root) {
   const section = root.querySelector('.milestone-card');
   if (!section) return;
   const canvas = section.querySelector('canvas');
-  const select = section.querySelector('select');
+  const field = name => section.querySelector(`[name="${name}"]`);
+  const select = field('milestone-card');
+  const customField = section.querySelector('.card-custom');
   const status = section.querySelector('.milestone-status');
+  const choices = () => ({ style: field('card-style').value, format: field('card-format').value,
+    message: field('card-message').value, custom: field('card-custom').value });
   let ready;
+  let pendingDraw;
   const draw = () => {
-    canvas.setAttribute('aria-label', `${select.value} milestone card`);
-    const attempt = drawMilestoneCard(canvas, select.value);
+    const { style, format, message } = choices();
+    customField.hidden = message !== 'custom';
+    canvas.dataset.format = format;
+    canvas.setAttribute('aria-label', `${select.value} milestone card, ${cardStyles[style]?.label ?? ''} design`);
+    const attempt = drawMilestoneCard(canvas, select.value, choices());
     attempt.then(() => {
       if (ready === attempt && status.dataset.error) {
         status.textContent = '';
@@ -151,24 +299,32 @@ export function mountMilestoneCard(root) {
       }
     }, () => {
       if (ready !== attempt) return;
-      status.textContent = 'The preview could not be drawn. Try another milestone or reload the page.';
+      status.textContent = 'The preview could not be drawn. Try another design or reload the page.';
       status.dataset.error = '';
     });
     ready = attempt;
   };
   draw();
-  select.addEventListener('change', draw);
+  section.addEventListener('change', event => { if (event.target.matches('select')) draw(); });
+  // Redraw shortly after typing stops.
+  field('card-custom').addEventListener('input', () => {
+    clearTimeout(pendingDraw);
+    pendingDraw = setTimeout(draw, 250);
+  });
   section.addEventListener('click', async event => {
     const share = event.target.closest('[data-card-share]');
     const download = event.target.closest('[data-card-save]');
     if (!share && !download) return;
     try {
+      clearTimeout(pendingDraw);
+      draw();
       await ready.catch(() => {
         // Draw again in case an image failed to load the first time.
         draw();
         return ready;
       });
-      const name = `newleaf-${select.value.replace(/[\s,]+/g, '-')}.png`;
+      const { style, format } = choices();
+      const name = `newleaf-${select.value.replace(/[\s,]+/g, '-')}-${style}-${format}.png`;
       const file = new File([await blob(canvas)], name, { type: 'image/png' });
       if (share && navigator.canShare?.({ files: [file] })) {
         try {

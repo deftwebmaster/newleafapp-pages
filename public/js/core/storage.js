@@ -1,11 +1,11 @@
 import { parseDate, shiftDate, today } from './dates.js';
 import { openRecord, sealRecord } from './vault.js';
 
-const SCHEMA = 5;
+const SCHEMA = 6;
 const PROFILE_STORES = ['profile', 'preferences', 'favorites'];
-const DATA_STORES = ['journal', 'journalDrafts', 'inventory', 'inventoryDrafts', 'amends', 'meetings', 'checkins'];
+const DATA_STORES = ['journal', 'journalDrafts', 'inventory', 'inventoryDrafts', 'amends', 'meetings', 'checkins', 'sponsees'];
 // Stores that hold private writing. They're hidden by the passcode lock and sealed when encryption is on.
-export const SEALED_STORES = Object.freeze(['journal', 'journalDrafts', 'inventory', 'inventoryDrafts', 'amends', 'checkins']);
+export const SEALED_STORES = Object.freeze(['journal', 'journalDrafts', 'inventory', 'inventoryDrafts', 'amends', 'checkins', 'sponsees']);
 const STORE_NAMES = [...PROFILE_STORES, ...DATA_STORES];
 const OPEN_TIMEOUT = 10_000;
 const CHANNEL = 'newleaf-storage';
@@ -18,6 +18,7 @@ export const backupSections = Object.freeze({
   amends: 'Step Eight amends list',
   meetings: 'Meeting log',
   checkins: 'Daily check-ins',
+  sponsees: 'Sponsees and sponsor notes',
 });
 const JOURNAL_STORES = ['journal', 'journalDrafts'];
 const INVENTORY_STORES = ['inventory', 'inventoryDrafts'];
@@ -26,10 +27,10 @@ export const shareMinutes = Object.freeze([1, 2, 3, 4, 5]);
 export const maxHostPresets = 20;
 export const limits = Object.freeze({ name: 60, phone: 24, gratitude: 280, reflection: 4000, entries: 40000,
   inventoryAnswer: 4000, role: 40, phoneList: 50, history: 100, meetingName: 80, meetingNote: 280, amendName: 80,
-  amendText: 2000, checkinNote: 500 });
+  amendText: 2000, checkinNote: 500, sponsees: 100, sponseeNotes: 4000, sponseeLog: 100, sponseeLogNote: 280 });
 export const defaults = Object.freeze({
   theme: 'system', language: 'original', size: 'standard', motion: 'system', shortcut: 'none', onboarding: false,
-  hideJournalPreviews: false, hostPresets: Object.freeze([]), stepBookmark: null, showTotalDays: false,
+  hideJournalPreviews: false, hostPresets: Object.freeze([]), stepBookmark: null, showTotalDays: false, sponsorMode: false,
 });
 export const choices = Object.freeze({
   theme: ['system', 'light', 'dark'],
@@ -43,8 +44,8 @@ export const checkinTriggers = Object.freeze(['hungry', 'angry', 'lonely', 'tire
 
 const empty = () => ({ date: null, preferences: { ...defaults }, favorites: [], sponsor: null, backupContact: null,
   history: [], phoneList: [], homeGroup: null, meetingGoal: null,
-  journal: [], journalDrafts: [], inventory: [], inventoryDrafts: [], amends: [], meetings: [], checkins: [],
-  lastBackup: null, backupSnooze: null, lock: null, vault: null, vaultLocked: false, sealedCount: 0 });
+  journal: [], journalDrafts: [], inventory: [], inventoryDrafts: [], amends: [], meetings: [], checkins: [], sponsees: [],
+  lastBackup: null, backupSnooze: null, pushReminders: null, lock: null, vault: null, vaultLocked: false, sealedCount: 0 });
 // Saved and restored records may be dated up to two days ahead. Time zones differ by up to 26 hours,
 // so a backup made after midnight in one place can be restored where it is still the previous day.
 export const latestRecordDate = () => shiftDate(today(), 2);
@@ -67,7 +68,7 @@ const validHostPreset = value => isRecord(value) && typeof value.name === 'strin
 export const validStepBookmark = value => typeof value === 'string' &&
   /^toolkit\/(?:steps\/step-(?:[1-9]|1[0-2])|steps\/step-4\/inventory\/[a-z0-9-]+|steps\/step-8\/amends|(?:worksheets|printables)\/[a-z0-9-]+)$/.test(value);
 function validSetting(key, value) {
-  if (['onboarding', 'hideJournalPreviews', 'showTotalDays'].includes(key)) return typeof value === 'boolean';
+  if (['onboarding', 'hideJournalPreviews', 'showTotalDays', 'sponsorMode'].includes(key)) return typeof value === 'boolean';
   if (key === 'stepBookmark') return value === null || validStepBookmark(value);
   if (key === 'hostPresets') return Array.isArray(value) && value.length <= maxHostPresets && value.every(validHostPreset) &&
     new Set(value.map(preset => preset.name.toLowerCase())).size === value.length;
@@ -80,6 +81,12 @@ const validPeriod = value => isRecord(value) && Boolean(parseDate(value.start)) 
 const validPerson = value => isRecord(value) && uuid(value.id) && text(value.name, limits.name, { required: true }) &&
   validPhone(value.phone) && text(value.role ?? '', limits.role);
 const validGoal = value => value === null || (isRecord(value) && recordDate(value.start));
+export const pushReminderKinds = Object.freeze(['morning', 'evening', 'checkin', 'principle']);
+// Reminder notification settings for this device. Not backed up: a subscription belongs to one browser.
+const validPushReminders = value => isRecord(value) && typeof value.timeZone === 'string' && value.timeZone.length <= 64 &&
+  Array.isArray(value.reminders) && value.reminders.length <= pushReminderKinds.length && value.reminders.every(item =>
+    isRecord(item) && pushReminderKinds.includes(item.kind) && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time)) &&
+  new Set(value.reminders.map(item => item.kind)).size === value.reminders.length;
 
 // Profile values kept as individual records in the profile store.
 const PROFILE_KEYS = Object.freeze({
@@ -135,8 +142,19 @@ const RECORDS = {
       text(value.note, limits.checkinNote) && validTimestamp(value.updated),
     clean: ({ id, mood, craving, triggers, note, updated }) => ({ id, mood, craving, triggers: [...triggers], note, updated }),
     order: byNewestId },
+  // People this user sponsors. Phone and sobriety date are optional. The log holds dated check-in notes, newest first.
+  sponsees: {
+    valid: value => isRecord(value) && uuid(value.id) && text(value.name, limits.name, { required: true }) &&
+      (value.phone === '' || validPhone(value.phone)) && (value.date === null || recordDate(value.date)) &&
+      Number.isInteger(value.step) && value.step >= 0 && value.step <= 12 && text(value.notes, limits.sponseeNotes) &&
+      Array.isArray(value.log) && value.log.length <= limits.sponseeLog &&
+      value.log.every(item => isRecord(item) && recordDate(item.date) && text(item.note, limits.sponseeLogNote)) &&
+      validTimestamp(value.updated),
+    clean: ({ id, name, phone, date, step, notes, log, updated }) => ({ id, name, phone, date, step, notes,
+      log: log.map(({ date: day, note }) => ({ date: day, note })).sort((a, b) => b.date.localeCompare(a.date)), updated }),
+    order: (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id) },
 };
-const validFavorite = value => typeof value === 'string' && /^(?:(?:prayers|practice)\/[a-z0-9-]+|toolkit\/[a-z0-9-]+\/[a-z0-9-]+|meeting-spark\/topic\/[a-z0-9-]+)$/.test(value);
+const validFavorite = value => typeof value === 'string' && /^(?:(?:prayers|practice|principles)\/[a-z0-9-]+|toolkit\/[a-z0-9-]+\/[a-z0-9-]+|meeting-spark\/topic\/[a-z0-9-]+)$/.test(value);
 
 function validateProfile(value, legacy = false) {
   if (!isRecord(value) || !validDate(value.date)) throw new Error('The backup sobriety date is invalid or is in the future.');
@@ -232,6 +250,7 @@ function connect() {
       if (oldVersion < 3) ['journalDrafts', 'inventory'].forEach(create);
       if (oldVersion < 4) create('inventoryDrafts');
       if (oldVersion < 5) ['amends', 'meetings', 'checkins'].forEach(create);
+      if (oldVersion < 6) create('sponsees');
       request.transaction.objectStore('metadata').put({ id: 'schema', value: SCHEMA });
     };
     request.onsuccess = () => {
@@ -279,6 +298,7 @@ async function load(database, key) {
     ...data,
     lastBackup: validTimestamp(record('last-backup')) ? record('last-backup') : null,
     backupSnooze: validTimestamp(record('backup-reminder')) ? record('backup-reminder') : null,
+    pushReminders: validPushReminders(record('push-reminders')) ? structuredClone(record('push-reminders')) : null,
     lock: validLock(record('app-lock')) ? { ...record('app-lock') } : null,
     vault,
     vaultLocked,
@@ -488,9 +508,23 @@ export async function openStorage({ onClose } = {}) {
     deleteMeeting(id) { return removeRecords(['meetings'], id); },
     saveCheckin(checkin) { return putRecord('checkins', check('checkins', checkin, 'This check-in could not be saved.')); },
     deleteCheckin(id) { return removeRecords(['checkins'], id); },
+    saveSponsee(sponsee) {
+      if (!state.sponsees.some(item => item.id === sponsee.id) && state.sponsees.length >= limits.sponsees) {
+        throw new Error(`Sponsor mode can hold up to ${limits.sponsees} people.`);
+      }
+      return putRecord('sponsees', check('sponsees', sponsee, 'This sponsee could not be saved. Check the phone number, date and note lengths.'));
+    },
+    deleteSponsee(id) { return removeRecords(['sponsees'], id); },
     recordBackupExport(value) {
       return write(['profile'], get => get('profile').put({ id: 'last-backup', value }), () => {
         state.lastBackup = value;
+      });
+    },
+    savePushReminders(value) {
+      if (value !== null && !validPushReminders(value)) throw new Error('These reminders could not be saved.');
+      const clean = value && { timeZone: value.timeZone, reminders: value.reminders.map(({ kind, time }) => ({ kind, time })) };
+      return write(['profile'], get => clean ? get('profile').put({ id: 'push-reminders', value: clean }) : get('profile').delete('push-reminders'), () => {
+        state.pushReminders = clean;
       });
     },
     snoozeBackupReminder(until) {

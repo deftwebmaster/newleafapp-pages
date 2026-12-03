@@ -2,6 +2,8 @@ import { home, tracker } from './modules/today.js';
 import { prayers } from './modules/prayers.js';
 import { moments, newToRecovery, practice } from './modules/recovery.js';
 import { meetingSpark } from './modules/meeting-spark.js';
+import { principles } from './modules/principles.js';
+import { sponsees } from './modules/sponsees.js';
 import { journal } from './modules/journal.js';
 import { checkin } from './modules/checkin.js';
 import { meetings } from './modules/meetings.js';
@@ -22,6 +24,8 @@ export const registry = [
   { id: 'check-in', name: 'Daily check-in', icon: 'pulse', nav: 'today', enabled: true, render: checkin },
   { id: 'meetings', name: 'Meetings', icon: 'calendar-check', nav: 'today', enabled: true, render: meetings,
     home: { title: 'Meetings', description: 'Log meetings and work toward 90 in 90.', tone: 'amber' } },
+  { id: 'principles', name: 'Spiritual principles', icon: 'leaf', nav: 'today', enabled: true, render: principles },
+  { id: 'sponsees', name: 'Sponsees', icon: 'people', nav: 'toolkit', enabled: true, render: sponsees },
   { id: 'new-to-recovery', name: 'New to Recovery', icon: 'leaf', nav: 'today', enabled: true, render: newToRecovery,
     home: { placement: 'support', title: 'New to Recovery', description: 'Meetings, sponsorship, and a simple daily practice.', tone: 'sage' } },
   { id: 'moment', name: 'I Need a Moment', icon: 'pause', enabled: true, render: moments },
