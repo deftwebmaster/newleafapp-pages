@@ -568,8 +568,8 @@ progress { display: block; inline-size: 100%; block-size: .8rem; accent-color: v
   border: 1px solid var(--strong-line); border-radius: .55rem; background: var(--surface); color: var(--ink);
 }
 /* iOS can add padding to percentage-width date controls. Stretch the control in its grid track. */
-.field input[type="date"] { inline-size: auto; justify-self: stretch; margin: 0; }
-.field input[type="date"]::-webkit-date-and-time-value { text-align: start; }
+.field input:is([type="date"], [type="time"]) { inline-size: auto; justify-self: stretch; margin: 0; }
+.field input:is([type="date"], [type="time"])::-webkit-date-and-time-value { text-align: start; }
 .check-field { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 2.8rem; cursor: pointer; }
 .check-field input { inline-size: 1.16rem; block-size: 1.16rem; accent-color: var(--accent); margin: .17rem; }
 .filter-panel { display: flex; gap: .6rem .9rem; align-items: end; flex-wrap: wrap; }
@@ -1008,7 +1008,7 @@ main[data-enter] .card-grid > :nth-child(n+6), main[data-enter] .reading-section
 .principle-current { margin-block-end: .85rem; }
 .finder-list { display: grid; gap: .65rem; padding: 0; margin: 0; list-style: none; }
 .finder-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem; }
-.push-form .reminder-choice { grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 9rem); align-items: center; gap: .6rem; }
+.push-form .reminder-choice { grid-template-columns: minmax(0, 1fr) minmax(0, 8.5rem); align-items: center; gap: .6rem; }
 .push-form .reminder-choice .field { margin: 0; }
 .sponsee-count strong { font: 400 1.6rem/1 var(--display); }
 .sponsee-notes { white-space: pre-wrap; }

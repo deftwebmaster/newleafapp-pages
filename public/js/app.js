@@ -22,6 +22,8 @@ import { checkForUpdate, pwaActions, startWorker } from './shell/pwa.js';
 
 const RELOCK_AFTER = 60_000;
 let enterTimer;
+// The route on screen. Open sections are kept only when the same page is redrawn.
+let renderedRoute = null;
 
 function navLinks(active, current) {
   return navigation.map(feature => `<a href="#/${feature.id}" ${active === feature.id ?
@@ -60,7 +62,8 @@ function render({ navigate = false, chrome = false } = {}) {
     html: `${heading({ title: 'This page could not be found', intro: 'Use the navigation to find a prayer, reflection, or recovery resource.' })}
       <a class="button" href="#/today">Back to Today ${icon('arrow')}</a>`,
   };
-  const preferenceDetails = [...main.querySelectorAll('details')].map(item => item.open);
+  const preferenceDetails = renderedRoute === current ? [...main.querySelectorAll('details')].map(item => item.open) : null;
+  renderedRoute = current;
   app.page = show;
   main.innerHTML = show.html;
   main.removeAttribute('aria-busy');
@@ -81,7 +84,7 @@ function render({ navigate = false, chrome = false } = {}) {
     main.focus({ preventScroll: true });
     main.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   } else {
-    main.querySelectorAll('details').forEach((item, index) => { item.open = Boolean(preferenceDetails[index]); });
+    if (preferenceDetails) main.querySelectorAll('details').forEach((item, index) => { item.open = Boolean(preferenceDetails[index]); });
     if (activeName || activeAction) {
       const replacement = [...main.querySelectorAll('input, select, button')].find(item =>
         activeAction ? item.dataset.action === activeAction :
