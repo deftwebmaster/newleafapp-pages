@@ -13,5 +13,17 @@ binding = "DB"
 database_name = "newleaf-push"
 database_id = "db40d137-18f8-44a7-993f-a543430b53b7"
 
+# Every minute: send due reminders. Sundays 04:17 UTC: remove abandoned subscriptions.
 [triggers]
-crons = ["* * * * *"]
+crons = ["* * * * *", "17 4 * * SUN"]
+
+# 30 writes a minute per IP address, and 3 test notifications a minute per subscription.
+[[ratelimits]]
+name = "WRITE_LIMITER"
+namespace_id = "7301"
+simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "TEST_LIMITER"
+namespace_id = "7302"
+simple = { limit = 3, period = 60 }

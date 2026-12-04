@@ -30,7 +30,7 @@ Serve the contents of `public/` as the web root with HTTPS and correct JavaScrip
 
 Cloudflare Pages can accept the `public` folder directly via **Workers & Pages → Create application → Get started → Drag and drop your files**. For Git integration, use no framework preset, set the output directory to `public`, and leave the build command empty or use Cloudflare’s documented no-op `exit 0`. The intended custom hostname lives in `public/js/config.js`. [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) · [Static HTML setup](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/)
 
-Production is configured for [newleafapp.org](https://newleafapp.org/) with the Cloudflare Pages project `newleafapp-pages` and the [newleafapp-pages GitHub repository](https://github.com/deftwebmaster/newleafapp-pages). Cloudflare deploys the `main` branch.
+Production is configured for [newleafapp.org](https://newleafapp.org/) with the Cloudflare Pages project `newleafapp-pages` and the [newleafapp-pages GitHub repository](https://github.com/deftwebmaster/newleafapp-pages), the git remote `newleafapp`. Cloudflare deploys the `main` branch. The remote `legacy-newleaf-pages` is the retired site. Don't push to it.
 
 ## Code map
 
@@ -44,6 +44,8 @@ Production is configured for [newleafapp.org](https://newleafapp.org/) with the 
 | `public/js/core/` | Calendar dates, time of day, IndexedDB, validated backups, content loader, growth mark, passcode hashing, record encryption, Web Push subscription, file saving and shared UI |
 | `public/js/modules/` | Today, tracker and journey, milestone cards, spiritual principles, prayers, guided practice, journal, check-ins, meetings and the meeting finder, breathing, urge surfing and HALT, difficult moments, toolkit, sponsor mode, Step Four inventory, Step Eight amends, settings, notifications, passcode lock and calendar reminders |
 | `scripts/build-site.mjs` | Generates the crawlable guide pages, `robots.txt` and `sitemap.xml` from the library (`npm run build:site`) |
+| `scripts/build-og.mjs`, `scripts/og/` | Draws a 1200 × 630 link preview card for every guide page into `public/assets/og/` (`npm run build:og`, then open the printed address in a browser) |
+| `scripts/push-stats.mjs` | Counts notification subscribers and reminders, nothing else (`npm run stats:push`) |
 | `scripts/serve.mjs` | Local development server (`npm start`) |
 | `edge/analytics-worker.js` | The `newleaf-analytics` Worker for the analytics frame |
 | `edge/push/` | The `newleaf-push` Worker for reminder notifications, with its own [deployment notes](edge/push/README.md) |
@@ -63,7 +65,7 @@ Production is configured for [newleafapp.org](https://newleafapp.org/) with the 
 - Add sponsor resources in `resources`, `readings` or `worksheets`. Assign the relevant category or step, and link the IDs from the appropriate step or other resource. The existing templates render shareable routes and print styles.
 - Add a spiritual principle in `principles` with an ID, title, summary, reflection paragraphs, a practice, a journal question and an optional step number. Add a meeting directory in `meetingFinders`.
 - Add a feature by exporting its renderer and registering it in `registry.js`. The registry controls navigation and the Today resource cards. Put its actions in a `public/js/shell/` module and spread them into `actions` in `app.js`. Add any new files to the worker’s shell list so they work offline.
-- After any library change, run `npm run build:site` so the guide pages and sitemap match. The tests fail until you do.
+- After any library change, run `npm run build:site` so the guide pages and sitemap match. If a page is added or a title changes, also run `npm run build:og` and open the address it prints, so the page has its link preview card. The tests fail until both are done. `build:og` uses macOS `sips` to save JPEGs.
 
 ## Branding and versions
 

@@ -312,6 +312,7 @@ document.addEventListener('visibilitychange', () => {
   app.hiddenAt = 0;
   checkDay();
   checkForUpdate();
+  refreshPush();
 });
 window.addEventListener('pagehide', () => { flushDrafts(); });
 window.addEventListener('online', () => {

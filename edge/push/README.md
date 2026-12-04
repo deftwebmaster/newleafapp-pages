@@ -2,6 +2,8 @@
 
 The Cloudflare Worker that sends Newleaf's optional reminder notifications. Cloudflare Pages doesn't deploy it. Deploy it separately, like `newleaf-analytics`.
 
+Writes are limited to 30 a minute per IP address and test notifications to 3 a minute per subscription, using Workers rate limiting. Every Sunday a second cron trigger removes subscriptions the app hasn't refreshed in 180 days. The app resends its schedule at most once a week when it's opened, so subscriptions in use stay current.
+
 It stores, for each browser that turns notifications on, the Web Push address and keys, the device's time zone, and the chosen reminder kinds and local times. It doesn't receive names, sobriety dates or anything written in the app. A cron trigger runs every minute and sends any reminder that is due, using fixed text from `lib.js`. Reminders follow local time through daylight saving changes. When a push service reports that a subscription is gone (404 or 410), the Worker deletes it.
 
 | File | Purpose |

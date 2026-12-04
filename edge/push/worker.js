@@ -8,6 +8,15 @@ const maxBody = 4096;
 // A reminder more than this late (for example after an outage) is skipped and rescheduled.
 const staleAfter = 30 * 60_000;
 const batchSize = 50;
+// Subscriptions the app hasn't refreshed in this long are removed. The app refreshes weekly when opened.
+const abandonedAfter = 180 * 86_400_000;
+const cleanupCron = '17 4 * * SUN';
+
+// Workers rate limiting. Writes are limited per IP address, test sends per subscription.
+async function allowed(limiter, key) {
+  if (!limiter) return true;
+  try { return (await limiter.limit({ key })).success; } catch { return true; }
+}
 
 function cors(origin) {
   return allowedOrigins.has(origin) ? {
@@ -62,6 +71,15 @@ async function send(env, keys, row, message, topic) {
 
 const message = kind => ({ ...reminderKinds[kind], tag: `newleaf-${kind}` });
 
+async function cleanup(env, now = Date.now()) {
+  const cutoff = now - abandonedAfter;
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM reminders WHERE subscription_id IN (SELECT id FROM subscriptions WHERE updated < ?1)').bind(cutoff),
+    env.DB.prepare('DELETE FROM subscriptions WHERE updated < ?1').bind(cutoff),
+    env.DB.prepare('DELETE FROM reminders WHERE subscription_id NOT IN (SELECT id FROM subscriptions)'),
+  ]);
+}
+
 async function sendDue(env, now = Date.now()) {
   const keys = await vapidKeys(env.VAPID_PRIVATE_JWK);
   const { results } = await env.DB.prepare(`SELECT r.subscription_id, r.kind, r.time, r.next_at, s.endpoint, s.p256dh, s.auth, s.time_zone
@@ -82,6 +100,8 @@ export default {
     const origin = request.headers.get('Origin') ?? '';
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (!allowedOrigins.has(origin)) return reply(403, origin);
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+    if (!await allowed(env.WRITE_LIMITER, ip)) return reply(429, origin);
     try {
       if (url.pathname === '/subscriptions' && request.method === 'POST') {
         const value = parseSubscription(await readJson(request));
@@ -112,8 +132,9 @@ export default {
       if (url.pathname === '/test' && request.method === 'POST') {
         const { endpoint } = await readJson(request);
         if (!validEndpoint(endpoint)) return reply(400, origin);
-        const row = await env.DB.prepare('SELECT endpoint, p256dh, auth FROM subscriptions WHERE id = ?1')
-          .bind(await subscriptionId(endpoint)).first();
+        const id = await subscriptionId(endpoint);
+        if (!await allowed(env.TEST_LIMITER, id)) return reply(429, origin);
+        const row = await env.DB.prepare('SELECT endpoint, p256dh, auth FROM subscriptions WHERE id = ?1').bind(id).first();
         if (!row) return reply(404, origin);
         const status = await send(env, await vapidKeys(env.VAPID_PRIVATE_JWK), row,
           { title: 'Notifications are on', body: 'Newleaf will remind you at the times you chose.', url: '/#/settings/today', tag: 'newleaf-test' });
@@ -125,6 +146,6 @@ export default {
     return reply(404, origin);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(sendDue(env, event.scheduledTime));
+    ctx.waitUntil(event.cron === cleanupCron ? cleanup(env, event.scheduledTime) : sendDue(env, event.scheduledTime));
   },
 };

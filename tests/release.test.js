@@ -64,7 +64,10 @@ test('library cross-references resolve', () => {
 });
 
 test('no file in public/ is left unreferenced', () => {
-  const sources = ['index.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'css/app.css', ...files('js')].map(read).join('\n');
+  const generated = ['guides', 'prayers', 'steps', 'moments', 'practice', 'principles', 'new-to-recovery', 'find-a-meeting']
+    .filter(dir => existsSync(join(root, dir))).flatMap(files);
+  const sources = ['index.html', 'offline.html', '404.html', 'manifest.webmanifest', 'sw.js', 'css/app.css', ...files('js'), ...generated]
+    .map(read).join('\n');
   const assets = files('assets').filter(path => !path.endsWith('OFL.txt'));
   const unused = assets.filter(path => !sources.includes(path.replace(/^assets\//, '')) && !sources.includes(relative('assets', path)));
   assert.deepEqual(unused, []);

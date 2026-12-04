@@ -5,15 +5,19 @@ import { announce, app, dialog, main, pending, route, shell } from './context.js
 import { openDialog } from './dialog.js';
 import { formHandlers, UNDRAFTED_FORMS } from './writing.js';
 
-// Reads the browser's subscription. Resends the schedule after a time zone change.
+// The service removes subscriptions it hasn't heard from in six months, so an open app checks in weekly.
+const RESYNC_AFTER = 7 * 86_400_000;
+
+// Reads the browser's subscription. Resends the schedule weekly and after a time zone change.
 export async function refreshPush() {
   try {
     const { support, permission, subscription } = await pushState(app.registration);
     const saved = app.storage?.state.pushReminders;
     app.push = { support, permission, subscribed: Boolean(subscription), lost: Boolean(saved && !subscription), subscription };
-    if (subscription && saved && saved.timeZone !== timeZone() && navigator.onLine) {
+    const stale = !saved?.synced || Date.now() - saved.synced > RESYNC_AFTER;
+    if (subscription && saved && (saved.timeZone !== timeZone() || stale) && navigator.onLine) {
       await sendSchedule(subscription, saved.reminders);
-      await app.storage.savePushReminders({ ...saved, timeZone: timeZone() });
+      await app.storage.savePushReminders({ ...saved, timeZone: timeZone(), synced: Date.now() });
     }
   } catch {
     // Keep the last known state. Settings offers to try again.
@@ -39,7 +43,7 @@ formHandlers['push-form'] = async form => {
     if (!app.registration) throw new Error('Notifications need the app to finish loading. Reload and try again.');
     const wasOn = app.push?.subscribed;
     const subscription = await subscribe(app.registration, reminders);
-    await app.storage.savePushReminders({ timeZone: timeZone(), reminders });
+    await app.storage.savePushReminders({ timeZone: timeZone(), reminders, synced: Date.now() });
     app.push = { ...app.push, permission: 'granted', subscribed: true, lost: false, subscription };
     announce(wasOn ? 'Reminder times saved.' : 'Notifications are on.');
     delete form.dataset.dirty;

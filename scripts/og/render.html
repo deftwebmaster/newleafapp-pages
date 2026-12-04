@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Newleaf link preview cards</title>
+<style>
+  @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 100 900; src: url('/public/assets/fonts/fraunces-latin-full-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 100 900; src: url('/public/assets/fonts/fraunces-latin-full-italic.woff2') format('woff2'); }
+  body { margin: 1rem; font: 16px system-ui, sans-serif; background: #ddd; }
+  canvas { inline-size: 600px; block-size: auto; display: block; margin-block: .5rem; }
+</style>
+<p id="status">Drawing…</p>
+<canvas width="1200" height="630"></canvas>
+<script type="module" src="/render.js"></script>
+</html>

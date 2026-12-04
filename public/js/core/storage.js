@@ -84,6 +84,7 @@ const validGoal = value => value === null || (isRecord(value) && recordDate(valu
 export const pushReminderKinds = Object.freeze(['morning', 'evening', 'checkin', 'principle']);
 // Reminder notification settings for this device. Not backed up: a subscription belongs to one browser.
 const validPushReminders = value => isRecord(value) && typeof value.timeZone === 'string' && value.timeZone.length <= 64 &&
+  (value.synced === undefined || validTimestamp(value.synced)) &&
   Array.isArray(value.reminders) && value.reminders.length <= pushReminderKinds.length && value.reminders.every(item =>
     isRecord(item) && pushReminderKinds.includes(item.kind) && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time)) &&
   new Set(value.reminders.map(item => item.kind)).size === value.reminders.length;
@@ -522,7 +523,8 @@ export async function openStorage({ onClose } = {}) {
     },
     savePushReminders(value) {
       if (value !== null && !validPushReminders(value)) throw new Error('These reminders could not be saved.');
-      const clean = value && { timeZone: value.timeZone, reminders: value.reminders.map(({ kind, time }) => ({ kind, time })) };
+      const clean = value && { timeZone: value.timeZone, synced: value.synced ?? Date.now(),
+        reminders: value.reminders.map(({ kind, time }) => ({ kind, time })) };
       return write(['profile'], get => clean ? get('profile').put({ id: 'push-reminders', value: clean }) : get('profile').delete('push-reminders'), () => {
         state.pushReminders = clean;
       });

@@ -1,8 +1,8 @@
 // The static guide pages, robots.txt and sitemap.xml are generated from the library and committed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { buildSite, checkSite } from '../scripts/build-site.mjs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { buildSite, checkSite, siteCards } from '../scripts/build-site.mjs';
 
 const content = JSON.parse(readFileSync(new URL('../public/content/library.json', import.meta.url), 'utf8'));
 
@@ -21,6 +21,16 @@ test('every generated page is in the sitemap, with a canonical link and valid st
     for (const [, json] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)) JSON.parse(json);
   }
   assert.match(files.get('robots.txt'), /Sitemap: https:\/\/newleafapp\.org\/sitemap\.xml/);
+});
+
+test('every page has its own link preview card, and no card is left over (run npm run build:og)', () => {
+  const slugs = siteCards(content).map(card => card.slug);
+  assert.equal(new Set(slugs).size, slugs.length);
+  const folder = new URL('../public/assets/og/', import.meta.url);
+  const missing = slugs.filter(slug => !existsSync(new URL(`${slug}.jpg`, folder)));
+  assert.deepEqual(missing, []);
+  const extra = readdirSync(folder).filter(file => !slugs.includes(file.replace(/\.jpg$/, '')));
+  assert.deepEqual(extra, []);
 });
 
 test('static pages show only prayers cleared for publication', () => {
