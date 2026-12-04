@@ -21,6 +21,10 @@ All routes accept requests only from `https://newleafapp.org` and the local prev
 - `POST /test` `{ endpoint }` sends a test notification to that subscription.
 - `POST /resubscribe` `{ oldEndpoint, endpoint, keys }` moves a schedule to a replacement subscription. The app's service worker calls it on `pushsubscriptionchange`.
 
+## Production
+
+Deployed on 2026-12-03 to the Cloudflare account that manages `newleafapp.org`: Worker `newleaf-push` at `push.newleafapp.org`, D1 database `newleaf-push` (`db40d137-18f8-44a7-993f-a543430b53b7`), cron every minute, secret `VAPID_PRIVATE_JWK` uploaded. To ship a change to the Worker, run `npx wrangler deploy --config edge/push/wrangler.toml`.
+
 ## First deployment
 
 From the repository root, with a Cloudflare account that manages `newleafapp.org`:

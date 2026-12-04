@@ -11,8 +11,7 @@ VAPID_SUBJECT = "https://newleafapp.org"
 [[d1_databases]]
 binding = "DB"
 database_name = "newleaf-push"
-# Replace with the id that `npx wrangler d1 create newleaf-push` prints.
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "db40d137-18f8-44a7-993f-a543430b53b7"
 
 [triggers]
 crons = ["* * * * *"]
