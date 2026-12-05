@@ -1014,3 +1014,11 @@ main[data-enter] .card-grid > :nth-child(n+6), main[data-enter] .reading-section
 .sponsee-notes { white-space: pre-wrap; }
 .sponsee-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .75rem; }
 .sponsor-mode-panel { margin-block-end: .85rem; }
+
+/* Creator cards: the title link covers the card, and a person's byline link sits above it. */
+.creator-card { position: relative; }
+.creator-card .creator-link { color: inherit; text-decoration: none; }
+.creator-card .creator-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.creator-card .creator-link:focus-visible { outline: none; }
+.creator-card:has(.creator-link:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.creator-card .creator-person { position: relative; z-index: 1; color: inherit; text-underline-offset: .17em; }

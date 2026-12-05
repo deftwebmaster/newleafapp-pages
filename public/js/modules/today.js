@@ -139,10 +139,10 @@ export function home({ state, content, registry, parts }) {
         </div>
         <span class="hero-seals">
           <span class="hero-seal">
-            <img src="${escape(config.organizationLogo)}" alt="${escape(config.organization)} crest" width="640" height="640">
+            <img src="${escape(config.organizationLogo)}" alt="${escape(config.organization)} crest" width="512" height="512">
           </span>
           <span class="hero-seal hero-seal-partner">
-            <img src="${escape(config.partner.crest)}" alt="${escape(config.partner.name)} crest" width="960" height="960">
+            <img src="${escape(config.partner.crest)}" alt="${escape(config.partner.name)} crest" width="512" height="512">
           </span>
         </span>
       </div>

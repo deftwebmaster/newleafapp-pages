@@ -1,13 +1,13 @@
 // Increment CACHE_VERSION for each deployed change to an app shell file or the content.
-const CACHE_VERSION = '2.0.2-1';
+const CACHE_VERSION = '2.0.3-1';
 const scope = self.registration.scope;
 const prefix = `daymark:${scope}:`;
 const cacheName = prefix + CACHE_VERSION;
+// Install icons and the About page artwork load from the network when needed, so they aren't precached.
 const shell = [
   '', 'offline.html', 'manifest.webmanifest', 'css/app.css',
-  'assets/icons/newleaf-favicon-64.png', 'assets/icons/newleaf-192.png', 'assets/icons/newleaf-512.png',
-  'assets/icons/newleaf-maskable-512.png', 'assets/icons/newleaf-apple-180.png', 'assets/images/daybreak.jpg',
-  'assets/images/steponeart-logo.webp', 'assets/images/manicwebmaster-crest.webp', 'assets/images/steponeart-artwork.webp', 'assets/images/grain.svg',
+  'assets/icons/newleaf-favicon-64.png', 'assets/icons/newleaf-192.png', 'assets/images/daybreak.jpg',
+  'assets/images/steponeart-logo.webp', 'assets/images/manicwebmaster-crest.webp', 'assets/images/grain.svg',
   'assets/images/newleaf-qr.png',
   'assets/fonts/fraunces-latin-full-normal.woff2', 'assets/fonts/fraunces-latin-full-italic.woff2',
   'js/theme.js', 'js/config.js', 'js/app.js', 'js/registry.js', 'js/analytics.js',

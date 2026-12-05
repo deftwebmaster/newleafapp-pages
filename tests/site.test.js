@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { buildSite, checkSite, siteCards } from '../scripts/build-site.mjs';
+import { moduleGraph, withPreloads } from '../scripts/preload.mjs';
 
 const content = JSON.parse(readFileSync(new URL('../public/content/library.json', import.meta.url), 'utf8'));
 
@@ -47,4 +48,10 @@ test('the home page structured data parses', () => {
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)];
   assert.ok(blocks.length);
   for (const [, json] of blocks) JSON.parse(json);
+});
+
+test('index.html preloads every app module (run npm run build:site)', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.equal(html, withPreloads(html));
+  assert.ok(moduleGraph().length > 40);
 });

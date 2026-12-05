@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withPreloads } from './preload.mjs';
 
 const root = fileURLToPath(new URL('../public/', import.meta.url));
 const origin = 'https://newleafapp.org';
@@ -120,7 +121,7 @@ ${body}
 </main>
 <footer class="footer static-footer">
 <p><a href="/guides/">Recovery guides</a> · <a href="/principles/">Spiritual principles</a> · <a href="/find-a-meeting/">Find a meeting</a> · <a href="/#/privacy">Privacy</a></p>
-<p>${siteName} is an independent recovery resource. It is not affiliated with or endorsed by Alcoholics Anonymous. App by <a href="https://steponeart24.com/" rel="noreferrer">John Hyder</a> &amp; <a href="https://manicwebmaster.com/" rel="noreferrer">Matt Livingston</a>.</p>
+<p>${siteName} is an independent recovery resource. It is not affiliated with or endorsed by Alcoholics Anonymous. App by <a href="https://steponeart24.com/" rel="noreferrer">John Hyder</a> &amp; <a href="https://mattlivingston.com/" rel="noreferrer">Matt Livingston</a> (<a href="https://manicwebmaster.com/" rel="noreferrer">ManicWebmaster</a>).</p>
 </footer>
 </div>
 </body>
@@ -348,6 +349,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     }
   } else {
     const files = buildSite(content);
+    const index = join(root, 'index.html');
+    writeFileSync(index, withPreloads(readFileSync(index, 'utf8')));
     for (const path of ownedFiles()) if (!files.has(path)) rmSync(join(root, path));
     for (const [path, html] of files) {
       mkdirSync(dirname(join(root, path)), { recursive: true });

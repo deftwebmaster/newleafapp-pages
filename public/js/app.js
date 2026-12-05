@@ -133,7 +133,7 @@ const actions = {
   'share-qr': origin => openDialog({ title: `Share ${config.name} by QR code`, origin, cancel: 'Done',
     body: `<div class="share-qr">
       <p>Scan with your phone camera to open ${escape(config.name)}.</p>
-      <img src="./assets/images/newleaf-qr.png" alt="QR code for ${escape(config.deployment)}" width="1024" height="1024">
+      <img src="./assets/images/newleaf-qr.png" alt="QR code for ${escape(config.deployment)}" width="512" height="512">
       <button class="button secondary" type="button" data-action="copy-qr-link">${icon('copy')} Copy link</button>
       <label class="field share-qr-link" hidden><span>Link</span><input readonly value="${escape(config.deployment)}"></label>
       <p class="share-qr-status muted" role="status"></p>

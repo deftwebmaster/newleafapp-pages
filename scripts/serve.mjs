@@ -1,5 +1,5 @@
 // A small static server for local development, with no dependencies.
-//   npm start            serves public/ at http://127.0.0.1:8765/
+//   npm start            serves public/ at http://127.0.0.1:8765/ (npm start -- 8767 for another port)
 // Responses aren't cached, so edits show up on reload. The service worker still caches the app shell:
 // use Reload to update, or unregister it in the browser's developer tools.
 import { createServer } from 'node:http';
@@ -8,7 +8,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../public/', import.meta.url));
-const port = Number(process.env.PORT) || 8765;
+const port = Number(process.argv[2] ?? process.env.PORT) || 8765;
 const host = process.env.HOST || '127.0.0.1';
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',

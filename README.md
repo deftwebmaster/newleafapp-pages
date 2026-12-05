@@ -2,7 +2,7 @@
 
 Newleaf is a browser-local recovery companion for sobriety milestones, prayer, a daily spiritual principle, morning and evening reflection, difficult moments, finding meetings, and Twelve Step sponsorship, including a sponsor mode for people who sponsor others. It runs from static files and works offline after its first successful online load. Optional reminder notifications come from a small separate Worker.
 
-Newleaf is a partnership between John Hyder ([StepOneArt](https://steponeart24.com/)) and Matt Livingston ([ManicWebmaster](https://manicwebmaster.com/)), who leads its design and development.
+Newleaf is a partnership between John Hyder ([StepOneArt](https://steponeart24.com/)) and [Matt Livingston](https://mattlivingston.com/) ([ManicWebmaster](https://manicwebmaster.com/)), who leads its design and development.
 
 ## Run locally
 

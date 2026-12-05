@@ -174,11 +174,11 @@ export function about({ parts }) {
   const { partner } = config;
   return { title: aboutTitle, html: `<article class="reading">
     ${heading({ title: aboutTitle, intro: 'A free companion for prayer, reflection, sponsorship, and the everyday work of recovery.', back: '#/more', backLabel: 'More' })}
-    ${readingSection('The collaboration', `<p>${escape(config.name)} is a collaboration between John Hyder and ${escape(partner.person)}.</p>
+    ${readingSection('The collaboration', `<p>${escape(config.name)} is a collaboration between John Hyder and <a href="${escape(partner.personSite)}" rel="noreferrer">${escape(partner.person)}</a>.</p>
       <p>Original idea by John Hyder, with input by ${escape(partner.person)}. All app development and design by ${escape(partner.person)}.</p>`)}
     <section class="reading-section about-mission">
       <a class="about-seal-link" href="${escape(config.site)}" rel="noreferrer" aria-label="Visit ${escape(config.organization)}">
-        <img class="organization-seal" src="${escape(config.organizationLogo)}" width="640" height="640"
+        <img class="organization-seal" src="${escape(config.organizationLogo)}" width="512" height="512"
           alt="${escape(config.organization)} emblem with wings, a cross, and mountains. The motto reads ‘You are worth it and you can do it.’">
       </a>
       <div class="about-mission-copy">
@@ -189,13 +189,14 @@ export function about({ parts }) {
     </section>
     <section class="reading-section about-mission">
       <a class="about-seal-link" href="${escape(partner.site)}" rel="noreferrer" aria-label="Visit ${escape(partner.name)}">
-        <img class="organization-seal" src="${escape(partner.crest)}" width="960" height="960"
+        <img class="organization-seal" src="${escape(partner.crest)}" width="512" height="512"
           alt="${escape(partner.name)} crest with a code monkey in green sunglasses.">
       </a>
       <div class="about-mission-copy">
         <h2>${escape(partner.name)}</h2>
-        <p>${escape(partner.person)} offers app and web design through ${escape(partner.name)}.</p>
-        ${external(partner.site, 'Hire Matt for app or web design')}
+        <p><a href="${escape(partner.personSite)}" rel="noreferrer">${escape(partner.person)}</a> offers app and web design through his studio, ${escape(partner.name)}.</p>
+        <p>${external(partner.site, 'Hire Matt for app or web design')}</p>
+        <p>${external(partner.personSite, 'More about Matt at MattLivingston.com')}</p>
       </div>
     </section>
     ${readingSection('How Newleaf is built', `<p>${escape(config.name)} keeps your recovery information on your device. There are no accounts or ads, and it works offline once it has loaded.</p>
@@ -204,11 +205,11 @@ export function about({ parts }) {
     ${readingSection('An independent resource', `<p>${escape(config.name)} is an independent recovery resource. It is not affiliated with or endorsed by Alcoholics Anonymous. The guides draw on Twelve Step principles and welcome people from any recovery path.</p><p>For support, speak with a sponsor, recovery peer, or qualified care professional. In an emergency, call your local emergency number. The app cannot provide emergency services, treatment, professional care, or sponsorship.</p>`)}
     <div class="about-artwork">
       <a class="about-steponeart-artwork" href="${escape(config.site)}" rel="noreferrer" aria-label="Visit ${escape(config.organization)}">
-        <img src="${escape(config.organizationArtwork)}" width="1080" height="1080" loading="lazy"
+        <img src="${escape(config.organizationArtwork)}" width="800" height="800" loading="lazy"
           alt="${escape(config.organization)} emblem surrounded by illustrated portraits and mountain landscapes.">
       </a>
       <a href="${escape(partner.site)}" rel="noreferrer" aria-label="Visit ${escape(partner.name)}">
-        <img src="${escape(partner.crest)}" width="960" height="960" loading="lazy"
+        <img src="${escape(partner.crest)}" width="512" height="512" loading="lazy"
           alt="${escape(partner.name)} crest with a code monkey in green sunglasses.">
       </a>
     </div>
