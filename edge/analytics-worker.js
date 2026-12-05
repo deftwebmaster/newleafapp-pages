@@ -2,10 +2,13 @@ import { analyticsSource } from '../public/js/core/analytics-source.js';
 
 const appOrigin = 'https://newleafapp.org';
 const measurementId = 'G-K2LRV47X7J';
+// Cloudflare Web Analytics site tokens are public: they're embedded in every page that uses the beacon.
+const beaconToken = token => typeof token === 'string' && /^[a-f0-9]{32}$/.test(token) ? token : '';
 
 export default {
-  fetch(request) {
+  fetch(request, env = {}) {
     const url = new URL(request.url);
+    const cfToken = beaconToken(env.CF_BEACON_TOKEN);
     if (url.hostname !== 'metrics.newleafapp.org' || url.pathname !== '/' || request.method !== 'GET') {
       return new Response(null, { status: 404 });
     }
@@ -53,7 +56,16 @@ export default {
     const tag = document.createElement('script');
     tag.async = true;
     tag.src = 'https://www.googletagmanager.com/gtag/js?id=${measurementId}';
-    document.head.append(tag);
+    document.head.append(tag);${cfToken ? `
+
+    // Cloudflare Web Analytics counts the same frame loads as GA4. This frame never changes route,
+    // so single-page tracking is off. The newleafapp.org site must use the manual (JS snippet) setup:
+    // manual beacons report to cloudflareinsights.com, and automatic injection would add a second copy.
+    const beacon = document.createElement('script');
+    beacon.type = 'module';
+    beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    beacon.dataset.cfBeacon = JSON.stringify({ token: '${cfToken}', spa: false });
+    document.head.append(beacon);` : ''}
   }
 </script>
 </html>`, {
@@ -61,15 +73,16 @@ export default {
         'Content-Type': 'text/html; charset=utf-8',
         'Content-Security-Policy': [
           "default-src 'none'",
-          `script-src 'nonce-${nonce}' https://www.googletagmanager.com`,
-          'connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com',
+          `script-src 'nonce-${nonce}' https://www.googletagmanager.com${cfToken ? ' https://static.cloudflareinsights.com' : ''}`,
+          `connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${cfToken ? ' https://cloudflareinsights.com' : ''}`,
           'img-src https://*.google-analytics.com https://www.googletagmanager.com',
           `frame-ancestors ${appOrigin}`,
           "base-uri 'none'",
           "form-action 'none'",
         ].join('; '),
         'Cache-Control': 'no-store',
-        'Referrer-Policy': 'no-referrer',
+        // Requests from the frame say only that they come from metrics.newleafapp.org. Cloudflare's beacon needs that.
+        'Referrer-Policy': 'strict-origin',
         'X-Content-Type-Options': 'nosniff',
         'X-Robots-Tag': 'noindex',
       },

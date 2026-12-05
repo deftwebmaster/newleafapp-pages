@@ -43,3 +43,20 @@ test('the analytics Worker only serves its dedicated frame and ignores arbitrary
   const response = worker.fetch(new Request('https://metrics.newleafapp.org/?source=secret&medium=referral'));
   assert.doesNotMatch(await response.text(), /secret|campaign_source/);
 });
+
+test('Cloudflare Web Analytics loads in the frame only with a valid token, without route tracking', async () => {
+  const token = '0123456789abcdef0123456789abcdef';
+  const response = worker.fetch(new Request('https://metrics.newleafapp.org/'), { CF_BEACON_TOKEN: token });
+  const html = await response.text();
+  const policy = response.headers.get('Content-Security-Policy');
+  assert.match(html, /static\.cloudflareinsights\.com\/beacon\.min\.js/);
+  assert.match(html, new RegExp(`token: '${token}', spa: false \\}`));
+  assert.match(policy, /script-src [^;]*https:\/\/static\.cloudflareinsights\.com/);
+  assert.match(policy, /connect-src [^;]*https:\/\/cloudflareinsights\.com/);
+  assert.equal(response.headers.get('Referrer-Policy'), 'strict-origin');
+  for (const env of [{}, { CF_BEACON_TOKEN: '' }, { CF_BEACON_TOKEN: `x'</script>` }]) {
+    const plain = worker.fetch(new Request('https://metrics.newleafapp.org/'), env);
+    assert.doesNotMatch(await plain.text(), /cloudflareinsights/);
+    assert.doesNotMatch(plain.headers.get('Content-Security-Policy'), /cloudflareinsights/);
+  }
+});

@@ -1,0 +1,12 @@
+# newleaf-analytics: the isolated analytics frame at metrics.newleafapp.org.
+# Deploy with: npx wrangler deploy --config edge/analytics-wrangler.toml
+name = "newleaf-analytics"
+main = "analytics-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "metrics.newleafapp.org", custom_domain = true }]
+
+[vars]
+# Cloudflare Web Analytics site token for newleafapp.org (public, from the JS snippet in the dashboard).
+# Leave empty to load GA4 only.
+CF_BEACON_TOKEN = "3db10c300a6d4f30bfb1cff4bcabb010"
