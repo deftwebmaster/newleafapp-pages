@@ -1,5 +1,5 @@
 // Increment CACHE_VERSION for each deployed change to an app shell file or the content.
-const CACHE_VERSION = '2.0.4-1';
+const CACHE_VERSION = '2.0.5-1';
 const scope = self.registration.scope;
 const prefix = `daymark:${scope}:`;
 const cacheName = prefix + CACHE_VERSION;
@@ -11,7 +11,7 @@ const shell = [
   'assets/images/newleaf-qr.png',
   'assets/fonts/fraunces-latin-full-normal.woff2', 'assets/fonts/fraunces-latin-full-italic.woff2',
   'js/theme.js', 'js/config.js', 'js/app.js', 'js/registry.js', 'js/analytics.js',
-  'js/core/content.js', 'js/core/dates.js', 'js/core/growth.js', 'js/core/storage.js', 'js/core/backup.js', 'js/core/ui.js',
+  'js/core/content.js', 'js/core/guide-routes.js', 'js/core/dates.js', 'js/core/growth.js', 'js/core/storage.js', 'js/core/backup.js', 'js/core/ui.js',
   'js/core/files.js', 'js/core/passcode.js', 'js/core/vault.js', 'js/core/analytics-source.js',
   'js/modules/today.js', 'js/modules/prayers.js', 'js/modules/recovery.js',
   'js/modules/toolkit.js', 'js/modules/settings.js', 'js/modules/meeting-spark.js',

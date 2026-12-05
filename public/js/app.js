@@ -2,6 +2,7 @@
 // Actions and form handlers live in js/shell/, grouped by what they change.
 import { config, shareURL } from './config.js';
 import { loadContent } from './core/content.js';
+import { appRouteFor } from './core/guide-routes.js';
 import { daypart, today } from './core/dates.js';
 import { openStorage, storagePersistence } from './core/storage.js';
 import { escape, heading, icon, prefersReducedMotion } from './core/ui.js';
@@ -150,6 +151,17 @@ document.addEventListener('click', async event => {
     event.preventDefault();
     main.focus();
     return;
+  }
+  // Links to the public guide pages open the same content inside the app.
+  const link = event.target.closest('a[href]');
+  if (link && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    const url = new URL(link.href, location.href);
+    const route = url.origin === location.origin ? appRouteFor(url.pathname) : null;
+    if (route) {
+      event.preventDefault();
+      location.hash = `#/${route}`;
+      return;
+    }
   }
   const trigger = event.target.closest('[data-action]');
   const action = trigger?.dataset.action;

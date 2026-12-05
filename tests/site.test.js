@@ -55,3 +55,13 @@ test('index.html preloads every app module (run npm run build:site)', () => {
   assert.equal(html, withPreloads(html));
   assert.ok(moduleGraph().length > 40);
 });
+
+test('every guide page opens as an app route inside the app', async () => {
+  const { appRouteFor } = await import('../public/js/core/guide-routes.js');
+  const paths = [...buildSite(content).keys()].filter(path => path.endsWith('index.html')).map(path => `/${path.replace(/index\.html$/, '')}`);
+  const missing = paths.filter(path => !appRouteFor(path));
+  assert.deepEqual(missing, []);
+  assert.equal(appRouteFor('/steps/step-4/'), 'toolkit/steps/step-4');
+  assert.equal(appRouteFor('/find-a-meeting/'), 'meetings/find');
+  assert.equal(appRouteFor('/privacy/'), null);
+});
