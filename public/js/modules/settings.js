@@ -174,8 +174,8 @@ export function about({ parts }) {
   const { partner } = config;
   return { title: aboutTitle, html: `<article class="reading">
     ${heading({ title: aboutTitle, intro: 'A free companion for prayer, reflection, sponsorship, and the everyday work of recovery.', back: '#/more', backLabel: 'More' })}
-    ${readingSection('The collaboration', `<p>${escape(config.name)} is a collaboration between <a href="${escape(config.site)}" rel="noreferrer">John Hyder</a> and <a href="${escape(partner.personSite)}" rel="noreferrer">${escape(partner.person)}</a>.</p>
-      <p>Original idea by John Hyder, with input by ${escape(partner.person)}. All app development and design by ${escape(partner.person)}.</p>`)}
+    ${readingSection('The collaboration', `<p>${escape(config.name)} is a collaboration between <a href="${escape(config.site)}" rel="noreferrer">John Hyder</a> and <a href="${escape(partner.site)}" rel="noreferrer">${escape(partner.name)}</a>.</p>
+      <p>Original idea by John Hyder, with input by ${escape(partner.name)}. All app development and design by ${escape(partner.name)}.</p>`)}
     <section class="reading-section about-mission">
       <a class="about-seal-link" href="${escape(config.site)}" rel="noreferrer" aria-label="Visit ${escape(config.organization)}">
         <img class="organization-seal" src="${escape(config.organizationLogo)}" width="512" height="512"
@@ -189,14 +189,13 @@ export function about({ parts }) {
     </section>
     <section class="reading-section about-mission">
       <a class="about-seal-link" href="${escape(partner.site)}" rel="noreferrer" aria-label="Visit ${escape(partner.name)}">
-        <img class="organization-seal" src="${escape(partner.crest)}" width="512" height="512"
-          alt="${escape(partner.name)} crest with a code monkey in green sunglasses.">
+        <img class="organization-seal" src="${escape(partner.logo)}" width="512" height="512"
+          alt="${escape(partner.name)}’s logo: a cartoon monkey in sunglasses with binary code in the lenses.">
       </a>
       <div class="about-mission-copy">
         <h2>${escape(partner.name)}</h2>
-        <p><a href="${escape(partner.personSite)}" rel="noreferrer">${escape(partner.person)}</a> offers app and web design through his studio, ${escape(partner.name)}.</p>
+        <p>Matt designs and builds websites and apps.</p>
         <p>${external(partner.site, 'Hire Matt for app or web design')}</p>
-        <p>${external(partner.personSite, 'More about Matt at MattLivingston.com')}</p>
       </div>
     </section>
     ${readingSection('How Newleaf is built', `<p>${escape(config.name)} keeps your recovery information on your device. There are no accounts or ads, and it works offline once it has loaded.</p>
@@ -209,8 +208,8 @@ export function about({ parts }) {
           alt="${escape(config.organization)} emblem surrounded by illustrated portraits and mountain landscapes.">
       </a>
       <a href="${escape(partner.site)}" rel="noreferrer" aria-label="Visit ${escape(partner.name)}">
-        <img src="${escape(partner.crest)}" width="512" height="512" loading="lazy"
-          alt="${escape(partner.name)} crest with a code monkey in green sunglasses.">
+        <img src="${escape(partner.logo)}" width="512" height="512" loading="lazy"
+          alt="${escape(partner.name)}’s logo: a cartoon monkey in sunglasses with binary code in the lenses.">
       </a>
     </div>
     </article>` };

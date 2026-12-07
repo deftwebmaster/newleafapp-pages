@@ -1,6 +1,6 @@
 # Editorial record
 
-Newleaf is a partnership between John Hyder (StepOneArt) and Matt Livingston (ManicWebmaster). Matt has creative and executive authority over the app's development, including product copy, Newleaf-written prayers and recovery guidance. Changes don't need a separate review before release.
+Newleaf is a partnership between John Hyder (StepOneArt) and Matt Livingston. Matt has creative and executive authority over the app's development, including product copy, Newleaf-written prayers and recovery guidance. Changes don't need a separate review before release.
 
 This file records the sources and permissions behind the library's text. In the project conversation on November 25, 2026, Matt confirmed permission for the A.A. prayer content, the Serenity Prayer, and the Prayer of St. Francis. The library includes seven source entries with readable text and nine Newleaf-written prayer pairs.
 

@@ -234,8 +234,6 @@ main { padding-block: 1.5rem 2rem; min-block-size: 55vh; }
   background: #f5e9cd; box-shadow: 0 4px 14px #111e1780;
 }
 .hero-seal img { display: block; inline-size: 100%; block-size: auto; mix-blend-mode: multiply; border-radius: 50%; }
-.hero-seal.hero-seal-partner { padding: 0; background: #120a1c; border-color: #b77cff80; border-radius: .7rem; }
-.hero-seal.hero-seal-partner img { mix-blend-mode: normal; border-radius: inherit; }
 .home-section { margin-block-start: 1.45rem; }
 .home-section h2 { margin-block-end: .7rem; }
 .creators-divider { border-block-start: 1px solid var(--line); padding-block-start: 1.25rem; }

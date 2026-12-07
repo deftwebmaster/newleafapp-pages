@@ -141,8 +141,8 @@ export function home({ state, content, registry, parts }) {
           <span class="hero-seal">
             <img src="${escape(config.organizationLogoSmall)}" alt="${escape(config.organization)} crest" width="192" height="192">
           </span>
-          <span class="hero-seal hero-seal-partner">
-            <img src="${escape(config.partner.crestSmall)}" alt="${escape(config.partner.name)} crest" width="192" height="192">
+          <span class="hero-seal">
+            <img src="${escape(config.partner.logoSmall)}" alt="${escape(config.partner.name)} logo" width="192" height="192">
           </span>
         </span>
       </div>
