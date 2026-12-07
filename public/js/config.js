@@ -21,7 +21,7 @@ export const config = Object.freeze({
   // Reminder notifications are sent by the newleaf-push Worker (edge/push).
   push: Object.freeze({ endpoint: 'https://push.newleafapp.org',
     vapidPublicKey: 'BLTyx3UMMNla9rdKpe1gy5byQRIxOMiQ1eBvf8t06MZi1tjTqbML9R1qOOV2VSngcYxJDtZTGY2Y87nyjupi4eU' }),
-  version: '2.0.8',
+  version: '2.0.9',
   themeColor: { light: '#f8f7ef', dark: '#24312b' },
 });
 
