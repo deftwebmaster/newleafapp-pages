@@ -37,7 +37,7 @@ export function more({ parts }) {
       ['principles', 'Spiritual principles', 'A principle to practice each day.', 'leaf'],
       ['journal', 'Journal', 'Gratitude lists and evening inventories, kept on this device.', 'pen'],
       ['check-in', 'Daily check-in', 'Mood, cravings and triggers, with a 30-day view.', 'pulse'],
-      ['meetings', 'Meetings', 'Log meetings, set a home group and track 90 in 90.', 'calendar-check'],
+      ['meetings', 'Meetings', 'Log meetings, set a home group and track 90\u00a0in\u00a090.', 'calendar-check'],
       ['meetings/find', 'Find a meeting', 'Meetings near you and online.', 'search'],
       ['privacy', 'Privacy', 'See what the app stores on your device.', 'lock'],
       ['about', aboutTitle, 'Meet the partners behind the app.', 'people'],
@@ -174,7 +174,7 @@ export function about({ parts }) {
   const { partner } = config;
   return { title: aboutTitle, html: `<article class="reading">
     ${heading({ title: aboutTitle, intro: 'A free companion for prayer, reflection, sponsorship, and the everyday work of recovery.', back: '#/more', backLabel: 'More' })}
-    ${readingSection('The collaboration', `<p>${escape(config.name)} is a collaboration between John Hyder and <a href="${escape(partner.personSite)}" rel="noreferrer">${escape(partner.person)}</a>.</p>
+    ${readingSection('The collaboration', `<p>${escape(config.name)} is a collaboration between <a href="${escape(config.site)}" rel="noreferrer">John Hyder</a> and <a href="${escape(partner.personSite)}" rel="noreferrer">${escape(partner.person)}</a>.</p>
       <p>Original idea by John Hyder, with input by ${escape(partner.person)}. All app development and design by ${escape(partner.person)}.</p>`)}
     <section class="reading-section about-mission">
       <a class="about-seal-link" href="${escape(config.site)}" rel="noreferrer" aria-label="Visit ${escape(config.organization)}">

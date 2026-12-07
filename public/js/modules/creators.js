@@ -16,9 +16,9 @@ export function creatorsSection({ divider = false } = {}) {
   return `<section class="home-section${divider ? ' creators-divider' : ''}" aria-labelledby="creators-title">
     <h2 id="creators-title">From the creators</h2>
     <div class="card-grid">
-      ${creatorCard({ href: config.site, crest: config.organizationLogo, title: 'Step One Art', person: 'John Hyder',
+      ${creatorCard({ href: config.site, crest: config.organizationLogoSmall, title: 'Step One Art', person: 'John Hyder', personHref: config.site,
         description: 'Shop unique artwork that supports people in sober living.' })}
-      ${creatorCard({ href: config.partner.site, crest: config.partner.crest, title: config.partner.name, person: config.partner.person,
+      ${creatorCard({ href: config.partner.site, crest: config.partner.crestSmall, title: config.partner.name, person: config.partner.person,
         personHref: config.partner.personSite, description: 'Website development, graphic design, and custom app creation.' })}
     </div>
   </section>`;

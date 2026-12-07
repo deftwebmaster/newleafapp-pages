@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLock, matchesLock } from '../public/js/core/passcode.js';
-import { reminderCalendar } from '../public/js/modules/reminders.js';
+import { milestoneCalendar, reminderCalendar } from '../public/js/modules/reminders.js';
+import { sobriety } from '../public/js/core/dates.js';
 import { backupDue } from '../public/js/modules/today.js';
 import { inUnitedStates } from '../public/js/modules/recovery.js';
 import { protectedRoute } from '../public/js/modules/privacy-lock.js';
@@ -34,6 +35,19 @@ test('the reminder calendar has a daily event per choice', () => {
   assert.ok(calendar.split('\r\n').every(line => new TextEncoder().encode(line).length <= 75), 'lines are folded');
   assert.throws(() => reminderCalendar([]), /at least one/);
   assert.throws(() => reminderCalendar([{ kind: 'morning', time: '25:00' }]), /time/);
+});
+
+test('the milestone calendar adds only upcoming milestones as all-day events', () => {
+  const stats = sobriety('2026-01-01', '2026-11-27');
+  const calendar = milestoneCalendar(stats.marks, {
+    now: new Date(2026, 10, 27, 12), url: route => `https://newleafapp.org/#${route}`, uid: () => 'test' });
+  const upcoming = stats.marks.filter(mark => mark.date > '2026-11-27');
+  assert.equal(calendar.match(/BEGIN:VEVENT/g).length, upcoming.length);
+  assert.match(calendar, /DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102\r\n/);
+  assert.match(calendar, /SUMMARY:Newleaf: 1 year\r\n/);
+  assert.doesNotMatch(calendar, /90 days/);
+  assert.ok(calendar.split('\r\n').every(line => new TextEncoder().encode(line).length <= 75), 'lines are folded');
+  assert.throws(() => milestoneCalendar([{ label: '24 hours', date: '2026-01-02', day: 1 }], { now: new Date(2026, 10, 27) }), /no upcoming/);
 });
 
 test('the backup reminder appears only when writing is unprotected', () => {

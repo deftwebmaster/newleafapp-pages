@@ -1,9 +1,9 @@
 // Sobriety date and history, contacts and phone list, setup, meetings and calendar reminders.
 import { config } from '../config.js';
-import { formatDate, periodProblem, today } from '../core/dates.js';
+import { formatDate, periodProblem, sobriety, today } from '../core/dates.js';
 import { limits } from '../core/storage.js';
 import { escape, icon, smsHref } from '../core/ui.js';
-import { meetingCalendar, reminderCalendar, reminderFields } from '../modules/reminders.js';
+import { meetingCalendar, milestoneCalendar, reminderCalendar, reminderFields } from '../modules/reminders.js';
 import { weekdayOptions } from '../modules/meetings.js';
 import { preferenceField } from '../modules/settings.js';
 import { announce, app, dialog, keepData, main, setPreferences, shell } from './context.js';
@@ -197,6 +197,21 @@ function meetingReminder(trigger) {
     } });
 }
 
+function milestoneReminders(trigger) {
+  const stats = sobriety(app.storage.state.date);
+  if (!stats) return;
+  const upcoming = stats.marks.filter(mark => mark.day > stats.days);
+  openDialog({ title: 'Add milestones to your calendar', origin: trigger, confirm: 'Create calendar file',
+    body: `<p>Your calendar will remind you on the morning of each upcoming milestone: ${escape(upcoming.map(mark => mark.label).join(', '))}.</p>
+      <p class="muted">Events are titled discreetly, for example “${escape(config.name)}: ${escape(upcoming[0]?.label ?? '1 year')}”. You can delete them from your calendar anytime. If you change your sobriety date, create a new file.</p>`,
+    submit: async () => {
+      const file = new File([milestoneCalendar(stats.marks)], `${config.name.toLowerCase()}-milestones.ics`, { type: 'text/calendar' });
+      return fileReady({ title: 'Calendar file ready', file,
+        intro: 'Open the file to add your milestones. On iPhone, open it from Safari or Files and choose Add All.',
+        saved: async result => result === 'shared' ? 'Calendar file shared.' : 'Calendar file download started. Open it to add your milestones.' });
+    } });
+}
+
 function calendarReminders(trigger) {
   openDialog({ title: 'Add reminders to your calendar', origin: trigger, confirm: 'Create calendar file',
     body: `<p>Your calendar app will remind you each day. Nothing personal goes into the file, and you can delete the events from your calendar anytime.</p>
@@ -278,4 +293,5 @@ export const profileActions = {
     } }),
   'meeting-reminder': meetingReminder,
   reminders: calendarReminders,
+  'milestone-calendar': milestoneReminders,
 };

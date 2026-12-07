@@ -60,6 +60,14 @@ function crisisHelp(content) {
     </section>`;
 }
 
+// A quiet line on the I Need a Moment page, so emergency help is never more than a scroll away.
+function crisisLine(content) {
+  const help = content.references.helplines ? `, or <a href="${escape(content.references.helplines)}" rel="noreferrer">find a helpline in your country</a>` : '';
+  return `<p class="moment-crisis">${icon('phone')} In immediate danger or crisis? ${inUnitedStates() ?
+    `<a href="tel:988">Call</a> or <a href="sms:988">text 988</a> (U.S.), or call <a href="tel:911">911</a> in an emergency.` :
+    `Call your local emergency number now${help}.`}</p>`;
+}
+
 function momentContacts({ sponsor, backupContact, phoneList }) {
   return `${sponsor || !backupContact ? `<div class="actions">${sponsorActions(sponsor)}</div>` : ''}
     ${backupContact ? `<div class="backup-contact-actions"><p class="muted">Backup contact</p>
@@ -84,6 +92,7 @@ export function moments({ content, parts, state }) {
           ${momentContacts(state)}
         </section>
       </div>
+      ${crisisLine(content)}
       <div class="card-grid moment-tools">
         ${card({ href: '#/moment/urge-surf', title: 'Ride out a craving', description: 'A guided timer for letting a craving rise and pass.', symbol: 'wind', tone: 'amber' })}
         ${card({ href: '#/check-in', title: 'Daily check-in', description: 'Note your mood, cravings and what set them off.', symbol: 'pulse', tone: 'sage' })}

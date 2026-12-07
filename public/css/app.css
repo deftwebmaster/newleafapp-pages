@@ -271,7 +271,7 @@ button.link-card { text-align: start; }
   background: var(--moment); border-color: var(--moment-line); padding: .68rem .83rem;
 }
 .today-support .card-copy strong { font-size: 1.07rem; }
-.welcome { margin-block-start: 1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.welcome { margin-block: 1rem 1.4rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
 .welcome p { color: var(--muted); margin-block-start: .45rem; }
 .backup-reminder {
   display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem; margin-block-start: 1rem; padding: .6rem .8rem;
@@ -290,6 +290,8 @@ button.link-card { text-align: start; }
 .reminder-choices legend { padding-inline: .25rem; font-weight: 680; }
 .reminder-choice { display: grid; gap: .2rem; }
 .crisis-us { margin-block-start: .5rem; }
+.moment-crisis { margin-block: .2rem 0; color: var(--muted); font-size: .92rem; }
+.moment-crisis a { color: inherit; font-weight: 650; }
 .share-qr-link { inline-size: min(100%, 20rem); text-align: start; }
 .inventory-review-date { font-size: .9rem; margin-block-end: .5rem; }
 
@@ -755,8 +757,10 @@ dialog textarea { resize: vertical; }
 .breathe[data-phase="ready"] .breathe-orb { animation: idle 5s ease-in-out infinite; }
 @keyframes halo { 50% { transform: scale(1.06); opacity: .55; } }
 @keyframes idle { 50% { transform: scale(.68); } }
-.breathe-actions { justify-content: center; }
-.breathe-round { font-size: .88rem; min-inline-size: 5rem; }
+/* Three columns keep the button centred while the round counter sits beside it. */
+.breathe-actions { display: grid; grid-template-columns: 1fr auto 1fr; }
+.breathe-actions > .button { grid-column: 2; }
+.breathe-round { font-size: .88rem; justify-self: start; }
 .reading .breathe-round { font-size: .88rem; }
 .breathe-page .link-card { margin-block-start: .2rem; }
 
@@ -837,6 +841,10 @@ dialog textarea { resize: vertical; }
 .milestone-card h2 .icon { color: var(--amber-ink); }
 .milestone-options .field { max-inline-size: none; }
 .milestone-card .card-custom { max-inline-size: 24rem; }
+details.principle-card > summary { cursor: pointer; list-style: none; }
+details.principle-card > summary::-webkit-details-marker { display: none; }
+details.principle-card:not([open]) > summary h2 { margin: 0; }
+details.principle-card > :not(summary) { margin-block-start: .65rem; }
 .milestone-preview { display: grid; place-items: center; padding: .6rem 0; }
 .milestone-preview canvas {
   inline-size: min(100%, 21rem); block-size: auto; aspect-ratio: 4 / 5; border-radius: 1rem;

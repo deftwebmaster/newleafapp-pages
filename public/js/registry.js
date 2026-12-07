@@ -23,7 +23,7 @@ export const registry = [
   { id: 'journal', name: 'Journal', icon: 'pen', nav: 'today', enabled: true, render: journal },
   { id: 'check-in', name: 'Daily check-in', icon: 'pulse', nav: 'today', enabled: true, render: checkin },
   { id: 'meetings', name: 'Meetings', icon: 'calendar-check', nav: 'today', enabled: true, render: meetings,
-    home: { title: 'Meetings', description: 'Log meetings and work toward 90 in 90.', tone: 'amber' } },
+    home: { title: 'Meetings', description: 'Log meetings and work toward 90\u00a0in\u00a090.', tone: 'amber' } },
   { id: 'principles', name: 'Spiritual principles', icon: 'leaf', nav: 'today', enabled: true, render: principles },
   { id: 'sponsees', name: 'Sponsees', icon: 'people', nav: 'toolkit', enabled: true, render: sponsees },
   { id: 'new-to-recovery', name: 'New to Recovery', icon: 'leaf', nav: 'today', enabled: true, render: newToRecovery,

@@ -80,3 +80,33 @@ export function meetingCalendar({ name, weekday, time }, { now = new Date(), url
     'END:VEVENT', 'END:VCALENDAR'];
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }
+
+const nextDay = value => {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+};
+
+// Upcoming sobriety milestones as all-day events with a morning alert. Titles stay discreet
+// ("Newleaf: 1 year"), because calendars often show on lock screens and sync to other devices.
+export function milestoneCalendar(marks, { now = new Date(), url = shareURL, uid = () => crypto.randomUUID() } = {}) {
+  const upcoming = marks.filter(mark => mark.date > today(now));
+  if (!upcoming.length) throw new Error('There are no upcoming milestones to add.');
+  const link = url('/sobriety');
+  const events = upcoming.map(mark => [
+    'BEGIN:VEVENT',
+    `UID:${uid()}@${new URL(config.deployment).host}`,
+    `DTSTAMP:${utcStamp(now)}`,
+    `DTSTART;VALUE=DATE:${mark.date.replaceAll('-', '')}`,
+    `DTEND;VALUE=DATE:${nextDay(mark.date).replaceAll('-', '')}`,
+    `SUMMARY:${text(`${config.name}: ${mark.label}`)}`,
+    `DESCRIPTION:${text(`A milestone worth marking. Take a moment to honor it. ${link}`)}`,
+    `URL:${link}`,
+    'TRANSP:TRANSPARENT',
+    // 9 a.m. on the day.
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT9H', `DESCRIPTION:${text(`${config.name}: ${mark.label}`)}`, 'END:VALARM',
+    'END:VEVENT',
+  ]);
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${config.organization}//${config.name} Reminders//EN`,
+    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...events.flat(), 'END:VCALENDAR'];
+  return `${lines.map(fold).join('\r\n')}\r\n`;
+}

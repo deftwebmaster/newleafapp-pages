@@ -139,10 +139,10 @@ export function home({ state, content, registry, parts }) {
         </div>
         <span class="hero-seals">
           <span class="hero-seal">
-            <img src="${escape(config.organizationLogo)}" alt="${escape(config.organization)} crest" width="512" height="512">
+            <img src="${escape(config.organizationLogoSmall)}" alt="${escape(config.organization)} crest" width="192" height="192">
           </span>
           <span class="hero-seal hero-seal-partner">
-            <img src="${escape(config.partner.crest)}" alt="${escape(config.partner.name)} crest" width="512" height="512">
+            <img src="${escape(config.partner.crestSmall)}" alt="${escape(config.partner.name)} crest" width="192" height="192">
           </span>
         </span>
       </div>
@@ -164,6 +164,11 @@ export function home({ state, content, registry, parts }) {
       ${state.preferences.sponsorMode ? card({ href: '#/sponsees', title: 'Your sponsees', symbol: 'people', tone: 'clay',
         label: 'Sponsor mode', description: sponseeSummary(state) }) : ''}
     </div>` : ''}
+    ${state.preferences.onboarding ? '' : `<section class="welcome panel" aria-labelledby="welcome-title">
+      <div><h2 id="welcome-title">Make it yours</h2><p>Choose a theme, prayer language and an optional sobriety date. It takes a minute.</p></div>
+      <div class="actions"><button class="button" data-action="setup">Set up ${escape(config.name)}</button>
+      <button class="button quiet" data-action="skip-setup">Skip setup</button></div>
+    </section>`}
     ${pinnedShortcut(state, content)}
     ${backupReminder(state)}
     ${principleTodaySection(content)}
@@ -184,12 +189,7 @@ export function home({ state, content, registry, parts }) {
         ...feature.home, href: `#/${feature.id}`, symbol: feature.icon,
       })).join('')}</div>
     </section>
-    ${creatorsSection()}
-    ${state.preferences.onboarding ? '' : `<section class="welcome panel">
-      <div><h2>Make it yours</h2><p>Choose a theme, prayer language and an optional sobriety date.</p></div>
-      <div class="actions"><button class="button secondary" data-action="setup">Set up ${escape(config.name)}</button>
-      <button class="button quiet" data-action="skip-setup">Skip setup</button></div>
-    </section>`}` };
+    ${creatorsSection()}` };
 }
 
 function milestoneRow(mark, stats) {
@@ -207,6 +207,7 @@ function milestoneDates(stats) {
     ${earlier.length ? `<details class="milestone-earlier"><summary>Earlier milestones (${earlier.length})</summary>
       <ul class="plain-list milestone-list">${earlier.map(mark => milestoneRow(mark, stats)).join('')}</ul></details>` : ''}
     <ul class="plain-list milestone-list">${shown.map(mark => milestoneRow(mark, stats)).join('')}</ul>
+    <div class="actions"><button class="button secondary" type="button" data-action="milestone-calendar">${icon('calendar')} Add to calendar</button></div>
   </section>`;
 }
 

@@ -19,9 +19,11 @@ import { profileActions } from './shell/profile.js';
 import { formHandlers, UNDRAFTED_FORMS, writingActions } from './shell/writing.js';
 import { sponseeActions } from './shell/sponsees.js';
 import { pushActions, refreshPush } from './shell/push.js';
-import { checkForUpdate, pwaActions, startWorker } from './shell/pwa.js';
+import { applyUpdateQuietly, checkForUpdate, pwaActions, startWorker } from './shell/pwa.js';
 
 const RELOCK_AFTER = 60_000;
+// Coming back after this long counts as reopening the app, so a waiting update is applied.
+const REOPEN_AFTER = 10 * 60_000;
 let enterTimer;
 // The route on screen. Open sections are kept only when the same page is redrawn.
 let renderedRoute = null;
@@ -321,7 +323,9 @@ document.addEventListener('visibilitychange', () => {
       render({ chrome: true });
     }
   }
+  const reopened = app.hiddenAt && Date.now() - app.hiddenAt > REOPEN_AFTER;
   app.hiddenAt = 0;
+  if (reopened) applyUpdateQuietly();
   checkDay();
   checkForUpdate();
   refreshPush();

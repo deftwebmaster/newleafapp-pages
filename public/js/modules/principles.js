@@ -1,6 +1,7 @@
 import { find } from '../core/content.js';
 import { dailyIndex, parseDate, today } from '../core/dates.js';
 import { card, escape, favoriteButton, heading, icon, paragraphs, readingSection, shareButton } from '../core/ui.js';
+import { mountPrincipleCard, principleCardSection } from './milestone-card.js';
 
 const dayNumber = date => {
   const { year, month, day } = parseDate(date);
@@ -42,7 +43,8 @@ export function principles({ parts, content, state }) {
   if (!item) return null;
   const step = item.step ? content.steps.find(entry => entry.number === item.step) : null;
   const isToday = principleFor(content)?.id === item.id;
-  return { title: item.title, shareTitle: `${item.title} · A spiritual principle`, html: `<article class="reading principle">
+  return { title: item.title, shareTitle: `${item.title} · A spiritual principle`, mount: root => mountPrincipleCard(root, item),
+    html: `<article class="reading principle">
     ${heading({ title: item.title, intro: item.summary, kicker: isToday ? 'Principle for today' : 'Spiritual principle',
       back: '#/principles', backLabel: 'Principles' })}
     <div class="actions reading-actions">${favoriteButton(state, `principles/${item.id}`)}${shareButton()}</div>
@@ -52,5 +54,6 @@ export function principles({ parts, content, state }) {
       <a class="button secondary" href="#/journal">${icon('pen')} Open your journal</a>`)}
     ${step ? card({ href: `#/toolkit/steps/${step.id}`, title: `Step ${step.number}: ${step.title}`, label: 'Related step',
       description: step.principle, symbol: 'toolkit', tone: 'clay' }) : ''}
+    ${principleCardSection(item)}
     </article>` };
 }

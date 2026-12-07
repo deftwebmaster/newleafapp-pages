@@ -191,19 +191,9 @@ export function messageLines(message, custom = '') {
   return first && words.length ? [first, words.join(' ')] : [text];
 }
 
-export async function drawMilestoneCard(canvas, label, { style = 'sunrise', format = 'portrait', message = 'tagline', custom = '' } = {}) {
-  const theme = cardStyles[style] ?? cardStyles.sunrise;
-  const layout = cardFormats[format] ?? cardFormats.portrait;
-  const height = layout.height;
-  const [images, mark] = await Promise.all([Promise.all(theme.images.map(loadImage)), loadImage(config.brandMark),
-    document.fonts?.load('300 200px Fraunces'), document.fonts?.load('italic 400 60px Fraunces'), document.fonts?.load('500 70px Fraunces')]);
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  await theme.paint(ctx, height, layout, images);
+const inset = 88;
 
-  // Brand row.
-  const inset = 88;
+function drawBrand(ctx, layout, theme, mark) {
   const markSize = 104;
   ctx.save();
   ctx.beginPath();
@@ -217,6 +207,106 @@ export async function drawMilestoneCard(canvas, label, { style = 'sunrise', form
   ctx.textAlign = 'start';
   ctx.font = '500 70px Fraunces, Georgia, serif';
   ctx.fillText(config.name, inset + markSize + 26, layout.brand + markSize / 2);
+}
+
+function drawHost(ctx, layout, theme) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = '600 34px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = theme.host;
+  ctx.fillText(new URL(config.deployment).host, 540, layout.host);
+  ctx.textAlign = 'start';
+}
+
+// Breaks text into lines that fit the card at the current font.
+function wrap(ctx, text, maxWidth) {
+  const lines = [];
+  let line = '';
+  for (const word of String(text).split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// A spiritual principle as a shareable image: the title, its one-line summary and a sprig of leaves.
+export async function drawPrincipleCard(canvas, principle, { style = 'sunrise', format = 'portrait' } = {}) {
+  const theme = cardStyles[style] ?? cardStyles.sunrise;
+  const layout = cardFormats[format] ?? cardFormats.portrait;
+  const height = layout.height;
+  const [images, mark] = await Promise.all([Promise.all(theme.images.map(loadImage)), loadImage(config.brandMark),
+    document.fonts?.load('300 160px Fraunces'), document.fonts?.load('italic 400 60px Fraunces'), document.fonts?.load('500 70px Fraunces')]);
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  await theme.paint(ctx, height, layout, images);
+  drawBrand(ctx, layout, theme, mark);
+
+  // Measure the title and summary first, so the whole block can sit centred between the brand row and the address.
+  const maxWidth = width - 2 * inset;
+  // Story cards are tall, so their text runs a little larger.
+  const grow = format === 'story' ? 1.2 : 1;
+  let titleSize = Math.round((principle.title.length > 12 ? 128 : 160) * grow);
+  ctx.font = `300 ${titleSize}px Fraunces, Georgia, serif`;
+  while (ctx.measureText(principle.title).width > maxWidth && titleSize > 80) {
+    titleSize -= 8;
+    ctx.font = `300 ${titleSize}px Fraunces, Georgia, serif`;
+  }
+  ctx.font = `italic 400 ${Math.round(64 * grow)}px Fraunces, Georgia, serif`;
+  const summary = wrap(ctx, principle.summary, maxWidth - 40).slice(0, 3);
+  const sprig = 120;
+  const block = sprig + 70 + titleSize * 1.1 + 40 + summary.length * 82 * grow;
+  const top = layout.brand + 104 + (layout.host - 60 - layout.brand - 104 - block) / 2;
+
+  // A small sprig above the title, drawn from the same leaf as the milestone wreath.
+  const shape = new Path2D(leaf);
+  const sprigY = top + sprig * .72;
+  for (const [side, tilt, color] of [[-1, -.5, theme.leaves[0]], [1, .5, theme.leaves[1]], [-1, -.2, theme.leaves[1]], [1, .2, theme.leaves[0]]]) {
+    ctx.save();
+    ctx.translate(540, sprigY + (Math.abs(tilt) < .3 ? 34 : 0));
+    ctx.rotate(-Math.PI / 2 + side * (.55 + tilt));
+    ctx.scale(3.6, 3.6);
+    ctx.fillStyle = color;
+    ctx.fill(shape);
+    ctx.restore();
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const eyebrowY = top + sprig + 70;
+  ctx.font = '650 36px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = theme.unit;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '4px';
+  ctx.fillText('SPIRITUAL PRINCIPLE', 540, eyebrowY);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+
+  const titleY = eyebrowY + titleSize * 1.1;
+  ctx.font = `300 ${titleSize}px Fraunces, Georgia, serif`;
+  ctx.fillStyle = theme.number;
+  ctx.fillText(principle.title, 540, titleY);
+
+  ctx.font = `italic 400 ${Math.round(64 * grow)}px Fraunces, Georgia, serif`;
+  ctx.fillStyle = theme.message;
+  summary.forEach((line, index) => ctx.fillText(line, 540, titleY + 40 + (index + 1) * 82 * grow));
+  drawHost(ctx, layout, theme);
+}
+
+export async function drawMilestoneCard(canvas, label, { style = 'sunrise', format = 'portrait', message = 'tagline', custom = '' } = {}) {
+  const theme = cardStyles[style] ?? cardStyles.sunrise;
+  const layout = cardFormats[format] ?? cardFormats.portrait;
+  const height = layout.height;
+  const [images, mark] = await Promise.all([Promise.all(theme.images.map(loadImage)), loadImage(config.brandMark),
+    document.fonts?.load('300 200px Fraunces'), document.fonts?.load('italic 400 60px Fraunces'), document.fonts?.load('500 70px Fraunces')]);
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  await theme.paint(ctx, height, layout, images);
+
+  drawBrand(ctx, layout, theme, mark);
 
   // Wreath and milestone.
   const scale = layout.radius / 300;
@@ -235,10 +325,7 @@ export async function drawMilestoneCard(canvas, label, { style = 'sunrise', form
   ctx.font = `italic 400 ${lines.some(line => line.length > 18) ? 56 : 64}px Fraunces, Georgia, serif`;
   ctx.fillStyle = theme.message;
   lines.forEach((line, index) => ctx.fillText(line, 540, layout.message + index * 78, width - 2 * inset));
-  ctx.font = '600 34px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = theme.host;
-  ctx.fillText(new URL(config.deployment).host, 540, layout.host);
-  ctx.textAlign = 'start';
+  drawHost(ctx, layout, theme);
 }
 
 const options = (entries, selected) => Object.entries(entries).map(([id, item]) =>
@@ -272,6 +359,29 @@ export function milestoneCardSection(stats) {
 
 function blob(canvas) {
   return new Promise((resolve, reject) => canvas.toBlob(file => file ? resolve(file) : reject(new Error('The image could not be created.')), 'image/png'));
+}
+
+// Shares or saves the drawn canvas as a PNG and reports the result in the status line.
+async function exportCanvas({ canvas, ready, redraw, name, title, share, status }) {
+  await ready().catch(() => {
+    // Draw again in case an image failed to load the first time.
+    redraw();
+    return ready();
+  });
+  const file = new File([await blob(canvas)], name, { type: 'image/png' });
+  if (share && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title });
+      status.textContent = 'Shared.';
+    } catch (error) {
+      if (error.name !== 'AbortError') throw error;
+    }
+    return;
+  }
+  const result = await saveFile(file, { title });
+  if (result === 'cancelled') return;
+  status.textContent = result === 'shared' ? 'Image ready to save or share.' :
+    share ? 'Sharing images isn’t supported here, so the image was saved instead.' : 'Image saved.';
 }
 
 export function mountMilestoneCard(root) {
@@ -318,27 +428,68 @@ export function mountMilestoneCard(root) {
     try {
       clearTimeout(pendingDraw);
       draw();
-      await ready.catch(() => {
-        // Draw again in case an image failed to load the first time.
-        draw();
-        return ready;
-      });
       const { style, format } = choices();
-      const name = `newleaf-${select.value.replace(/[\s,]+/g, '-')}-${style}-${format}.png`;
-      const file = new File([await blob(canvas)], name, { type: 'image/png' });
-      if (share && navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: `${select.value} · ${config.name}` });
-          status.textContent = 'Shared.';
-        } catch (error) {
-          if (error.name !== 'AbortError') throw error;
-        }
-        return;
+      await exportCanvas({ canvas, ready: () => ready, redraw: draw, share, status,
+        name: `newleaf-${select.value.replace(/[\s,]+/g, '-')}-${style}-${format}.png`, title: `${select.value} · ${config.name}` });
+    } catch (error) {
+      status.textContent = error?.message || 'The image could not be prepared.';
+    }
+  });
+}
+
+// The share-as-image panel on a principle page. It draws only once opened.
+export function principleCardSection(principle) {
+  return `<details class="panel milestone-card principle-card" data-principle="${escape(principle.id)}">
+    <summary><h2>${icon('image')} Share as an image</h2></summary>
+    <p>Make an image of this principle for your sponsor, your home group or your own lock screen.</p>
+    <div class="preferences-grid milestone-options">
+      <label class="field"><span>Design</span><select name="card-style">${options(cardStyles, 'sunrise')}</select></label>
+      <label class="field"><span>Shape</span><select name="card-format">${options(cardFormats, 'portrait')}</select></label>
+    </div>
+    <div class="milestone-preview"><canvas role="img" aria-label="${escape(principle.title)} principle card"></canvas></div>
+    <div class="actions"><button class="button" type="button" data-card-share>${icon('share')} Share image</button>
+      <button class="button secondary" type="button" data-card-save>${icon('download')} Save image</button></div>
+    <p class="muted milestone-status" role="status"></p>
+  </details>`;
+}
+
+export function mountPrincipleCard(root, principle) {
+  const section = root.querySelector('.principle-card');
+  if (!section || !principle) return;
+  const canvas = section.querySelector('canvas');
+  const status = section.querySelector('.milestone-status');
+  const field = name => section.querySelector(`[name="${name}"]`);
+  const choices = () => ({ style: field('card-style').value, format: field('card-format').value });
+  let ready;
+  const draw = () => {
+    const { style, format } = choices();
+    canvas.dataset.format = format;
+    canvas.setAttribute('aria-label', `${principle.title} principle card, ${cardStyles[style]?.label ?? ''} design`);
+    const attempt = drawPrincipleCard(canvas, principle, choices());
+    ready = attempt;
+    attempt.then(() => {
+      if (ready === attempt && status.dataset.error) {
+        status.textContent = '';
+        delete status.dataset.error;
       }
-      const result = await saveFile(file, { title: `${select.value} · ${config.name}` });
-      if (result === 'cancelled') return;
-      status.textContent = result === 'shared' ? 'Image ready to save or share.' :
-        share ? 'Sharing images isn’t supported here, so the image was saved instead.' : 'Image saved.';
+    }, () => {
+      if (ready !== attempt) return;
+      status.textContent = 'The preview could not be drawn. Try another design or reload the page.';
+      status.dataset.error = '';
+    });
+  };
+  if (section.open) draw();
+  section.addEventListener('toggle', () => { if (section.open && !ready) draw(); });
+  section.addEventListener('change', event => { if (event.target.matches('select')) draw(); });
+  section.addEventListener('click', async event => {
+    const share = event.target.closest('[data-card-share]');
+    const download = event.target.closest('[data-card-save]');
+    if (!share && !download) return;
+    try {
+      draw();
+      const { style, format } = choices();
+      await exportCanvas({ canvas, ready: () => ready, redraw: draw, share, status,
+        name: `newleaf-${principle.id}-${style}-${format}.png`, title: `${principle.title} · ${config.name}` });
     } catch (error) {
       status.textContent = error?.message || 'The image could not be prepared.';
     }

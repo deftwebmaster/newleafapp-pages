@@ -74,7 +74,8 @@ ${notice}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f8f7ef">
+<meta name="theme-color" content="#f8f7ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#24312b" media="(prefers-color-scheme: dark)">
 <title>${escape(fullTitle)}</title>
 <meta name="description" content="${escape(description)}">
 <link rel="canonical" href="${escape(url)}">

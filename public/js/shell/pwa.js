@@ -1,6 +1,6 @@
 // Service worker registration, updates and installation.
 import { config } from '../config.js';
-import { announce, app, dialog, keepData, route, shell } from './context.js';
+import { announce, app, dialog, editing, keepData, route, shell } from './context.js';
 import { flushDrafts } from './drafts.js';
 
 const UPDATE_CHECK_INTERVAL = 60 * 60_000;
@@ -26,6 +26,39 @@ window.addEventListener('appinstalled', () => {
   keepData();
 });
 
+// Swaps in the waiting worker and reloads. Resolves false if it didn't take over in time.
+async function activateWaiting(worker) {
+  await flushDrafts();
+  let reloadReady;
+  const ready = new Promise(resolve => { reloadReady = resolve; });
+  const changed = () => reloadReady(true);
+  navigator.serviceWorker.addEventListener('controllerchange', changed, { once: true });
+  const timer = setTimeout(() => reloadReady(false), 5000);
+  worker.postMessage({ type: 'SKIP_WAITING' });
+  const active = await ready;
+  clearTimeout(timer);
+  navigator.serviceWorker.removeEventListener('controllerchange', changed);
+  if (active || worker.state === 'activated') {
+    location.reload();
+    return true;
+  }
+  return false;
+}
+
+// An update prepared on an earlier visit is applied when the app is opened or comes back after a while,
+// before the person starts doing anything, so nobody has to notice the banner to stay current.
+// It never interrupts writing or an open dialog, and tries at most once a minute so a stuck worker can't loop.
+const AUTO_UPDATE_KEY = 'daymark.autoUpdate';
+export async function applyUpdateQuietly() {
+  const worker = app.registration?.waiting;
+  if (!worker || !navigator.serviceWorker.controller || dialog.open || editing()) return;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(AUTO_UPDATE_KEY) ?? 0) < 60_000) return;
+    sessionStorage.setItem(AUTO_UPDATE_KEY, String(Date.now()));
+  } catch { return; /* Without session storage there is no loop guard. Leave it to the banner. */ }
+  await activateWaiting(worker);
+}
+
 export async function startWorker() {
   if (!('serviceWorker' in navigator)) return;
   try {
@@ -48,6 +81,8 @@ export async function startWorker() {
       });
     }
     showUpdate();
+    // Opened fresh with an update already waiting: apply it before the first tap.
+    if (!navigator.userActivation?.hasBeenActive) await applyUpdateQuietly();
     watchInstallation();
     registration.addEventListener('updatefound', watchInstallation);
   } catch {
@@ -72,17 +107,6 @@ export const pwaActions = {
   update: async () => {
     const worker = app.update;
     if (!worker) return;
-    await flushDrafts();
-    let reloadReady;
-    const ready = new Promise(resolve => { reloadReady = resolve; });
-    const changed = () => reloadReady(true);
-    navigator.serviceWorker.addEventListener('controllerchange', changed, { once: true });
-    const timer = setTimeout(() => reloadReady(false), 5000);
-    worker.postMessage({ type: 'SKIP_WAITING' });
-    const active = await ready;
-    clearTimeout(timer);
-    navigator.serviceWorker.removeEventListener('controllerchange', changed);
-    if (active || worker.state === 'activated') location.reload();
-    else announce('The update is still preparing. Try again in a moment.');
+    if (!await activateWaiting(worker)) announce('The update is still preparing. Try again in a moment.');
   },
 };
