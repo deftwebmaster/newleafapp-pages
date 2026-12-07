@@ -1,3 +1,4 @@
+import { config } from '../config.js';
 import { formatDate, parseDate, shiftDate, today } from '../core/dates.js';
 import { limits } from '../core/storage.js';
 import { card, escape, external, heading, icon, readingSection } from '../core/ui.js';
@@ -98,6 +99,13 @@ function finderPage(content) {
   </div>` };
 }
 
+function betweenMeetings() {
+  const { gather } = config;
+  return readingSection('Between meetings', `<p>${escape(gather.name)} is a free, private community where adults in recovery share encouragement between meetings. It started in Dallas–Fort Worth and welcomes members anywhere. Newleaf users are invited.</p>
+      <p>${external(gather.join, `Join Gather with code ${gather.invite}`)}</p>
+      <p class="muted">Gather is a separate app with its own account. Nothing in Newleaf is shared with it.</p>`);
+}
+
 export function meetings({ parts, state, content }) {
   if (parts.length === 1 && parts[0] === 'find') return finderPage(content);
   if (parts.length) return null;
@@ -111,6 +119,7 @@ export function meetings({ parts, state, content }) {
       <button class="button secondary" type="button" data-action="meeting-reminder">${icon('calendar')} Add a weekly meeting to calendar</button></div>
       <p><a class="button secondary" href="#/meetings/find">${icon('search')} Find a meeting near you</a></p>`)}
     ${recent(state.meetings)}
+    ${betweenMeetings()}
   </div>` };
 }
 

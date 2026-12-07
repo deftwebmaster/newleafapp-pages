@@ -175,7 +175,8 @@ export function about({ parts }) {
   return { title: aboutTitle, html: `<article class="reading">
     ${heading({ title: aboutTitle, intro: 'A free companion for prayer, reflection, sponsorship, and the everyday work of recovery.', back: '#/more', backLabel: 'More' })}
     ${readingSection('The collaboration', `<p>${escape(config.name)} is a collaboration between <a href="${escape(config.site)}" rel="noreferrer">John Hyder</a> and <a href="${escape(partner.site)}" rel="noreferrer">${escape(partner.name)}</a>.</p>
-      <p>Original idea by John Hyder, with input by ${escape(partner.name)}. All app development and design by ${escape(partner.name)}.</p>`)}
+      <p>Original idea by John Hyder, with input by ${escape(partner.name)}. All app development and design by ${escape(partner.name)}.</p>
+      <p>John and Matt also run <a href="${escape(config.gather.join)}" rel="noreferrer">${escape(config.gather.name)}</a>, a free peer community for adults in recovery. Newleaf users are invited to join with code <strong>${escape(config.gather.invite)}</strong>.</p>`)}
     <section class="reading-section about-mission">
       <a class="about-seal-link" href="${escape(config.site)}" rel="noreferrer" aria-label="Visit ${escape(config.organization)}">
         <img class="organization-seal" src="${escape(config.organizationLogo)}" width="512" height="512"

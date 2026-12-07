@@ -1027,4 +1027,5 @@ main[data-enter] .card-grid > :nth-child(n+6), main[data-enter] .reading-section
 .creator-card .creator-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .creator-card .creator-link:focus-visible { outline: none; }
 .creator-card:has(.creator-link:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.creator-card .invite-code { color: var(--ink); font-weight: 650; white-space: nowrap; }
 .creator-card .creator-person { position: relative; z-index: 1; color: inherit; text-underline-offset: .17em; }

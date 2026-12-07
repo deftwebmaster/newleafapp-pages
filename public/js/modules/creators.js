@@ -1,12 +1,13 @@
 import { config } from '../config.js';
-import { escape, icon } from '../core/ui.js';
+import { badge, escape, icon } from '../core/ui.js';
 
 // The whole card links to the business. A byline is shown only when the person isn't the title.
-function creatorCard({ href, crest, title, person, personHref, description }) {
+// A card without a crest shows an icon badge instead; note replaces the byline.
+function creatorCard({ href, crest, symbol, title, person, personHref, note, description }) {
   return `<div class="link-card creator-card">
-    <img class="icon-badge creator-crest" src="${escape(crest)}" width="48" height="48" alt="" loading="lazy">
+    ${crest ? `<img class="icon-badge creator-crest" src="${escape(crest)}" width="48" height="48" alt="" loading="lazy">` : badge(symbol)}
     <span class="card-copy"><strong><a class="creator-link" href="${escape(href)}" rel="noreferrer">${escape(title)}</a></strong>
-      ${person ? `<small>By ${personHref ? `<a class="creator-person" href="${escape(personHref)}" rel="noreferrer">${escape(person)}</a>` : escape(person)}</small>` : ''}
+      ${note ? `<small>${note}</small>` : person ? `<small>By ${personHref ? `<a class="creator-person" href="${escape(personHref)}" rel="noreferrer">${escape(person)}</a>` : escape(person)}</small>` : ''}
       <span>${escape(description)}</span></span>
     ${icon('external', 'card-arrow')}
   </div>`;
@@ -20,6 +21,9 @@ export function creatorsSection({ divider = false } = {}) {
         description: 'Shop unique artwork that supports people in sober living.' })}
       ${creatorCard({ href: config.partner.site, crest: config.partner.logoSmall, title: config.partner.name,
         description: 'Website development, graphic design, and custom app creation.' })}
+      ${creatorCard({ href: config.gather.join, symbol: 'people', title: config.gather.name,
+        note: `You’re invited · code <b class="invite-code">${escape(config.gather.invite)}</b>`,
+        description: 'A free peer community for adults in recovery. Come together. Grow together.' })}
     </div>
   </section>`;
 }
